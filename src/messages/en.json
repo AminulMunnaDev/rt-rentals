@@ -1,0 +1,189 @@
+{
+  "brand": {
+    "name": "RT Rentals",
+    "tagline": "Fixed-price trips across Bangladesh",
+    "badge": "Transparent Fixed Fares"
+  },
+  "nav": {
+    "home": "Home",
+    "cars": "Browse Cars",
+    "routes": "Popular Routes",
+    "terms": "Trip Terms",
+    "paymentDemo": "Payment Demo",
+    "admin": "Admin",
+    "myBookings": "My Bookings",
+    "login": "Sign In",
+    "bookNow": "Find a Car",
+    "switchLanguage": "বাংলা"
+  },
+  "hero": {
+    "eyebrow": "Zero hidden fees • Instant online booking",
+    "title": "Book a reliable car at a clear, fixed price.",
+    "subtitle": "Choose with-driver or self-drive for airport drops, intercity trips, and day packages. Lock your car for 15 minutes and pay smoothly with bKash or Nagad.",
+    "trust1": "15-min slot lock during payment",
+    "trust2": "Verified fleet & trained drivers",
+    "trust3": "Instant SMS confirmation"
+  },
+  "search": {
+    "title": "Plan your trip",
+    "modeLabel": "Rental mode",
+    "withDriver": "With Driver",
+    "selfDrive": "Self-Drive",
+    "routeLabel": "Route / Trip package",
+    "routePlaceholder": "Choose a route",
+    "dateLabel": "Pickup date",
+    "timeLabel": "Pickup time",
+    "cta": "Show Available Cars",
+    "selfDriveNote": "Self-drive requires NID & valid driving licence approval before pickup."
+  },
+  "routes": {
+    "eyebrow": "Popular fixed-price trips",
+    "title": "Know the exact fare before you pay",
+    "subtitle": "Every route includes clear duration, vehicle options, and zero surprise surcharges.",
+    "from": "From",
+    "viewCars": "See cars",
+    "durationHours": "{hours} hrs est."
+  },
+  "fleet": {
+    "eyebrow": "Owner-managed fleet",
+    "title": "Clean, inspected cars ready to roll",
+    "subtitle": "No third-party middlemen. Every vehicle is maintained directly by our operations team.",
+    "viewAll": "View all cars",
+    "seats": "{count} seats",
+    "fixedTripPrice": "Fixed trip price",
+    "viewDetails": "Details & Book",
+    "availableNow": "Available",
+    "selfDriveReady": "Self-drive eligible",
+    "driverIncluded": "Driver included"
+  },
+  "howItWorks": {
+    "eyebrow": "Book in under 3 minutes",
+    "title": "Simple, stress-free booking flow",
+    "step1Title": "1. Pick route & car",
+    "step1Desc": "Compare available cars with full upfront trip prices and inclusions.",
+    "step2Title": "2. Verify & lock slot",
+    "step2Desc": "Sign in with phone OTP. Self-drive riders upload NID & licence once.",
+    "step3Title": "3. Pay & ride",
+    "step3Desc": "Complete payment via bKash or Nagad within 15 minutes and get instant SMS confirmation."
+  },
+  "carsPage": {
+    "title": "Available cars",
+    "subtitle": "Showing live availability for your selected trip",
+    "filterAll": "All types",
+    "resultsCount": "{count} cars ready for this route",
+    "noResultsTitle": "No cars match this filter",
+    "noResultsDesc": "Try switching vehicle class or rental mode to see more available options.",
+    "resetFilters": "Reset filters",
+    "startingTrip": "Route",
+    "mode": "Mode"
+  },
+  "carDetail": {
+    "backToCars": "Back to available cars",
+    "includedTitle": "What is included",
+    "inclusions": {
+      "cleanCar": "Clean, AC-inspected vehicle from our own fleet",
+      "fixedFare": "Locked trip fare shown upfront—no surge pricing",
+      "support": "24/7 Dhaka operations desk phone support",
+      "driver": "Experienced, NID-verified chauffeur for your entire trip",
+      "selfDriveCheck": "Pre-handover vehicle inspection checklist"
+    },
+    "rulesTitle": "Important trip notes",
+    "rules": {
+      "fuel": "Fuel and highway tolls are paid as per actual usage unless marked included.",
+      "buffer": "A 60-minute turnaround buffer protects every booking against delays.",
+      "docs": "Self-drive bookings require staff approval of NID and driving licence before handover."
+    },
+    "totalPrice": "Total fixed fare",
+    "proceedCheckout": "Hold Car & Pay",
+    "holdNote": "Holds this car for 15 minutes while you complete payment"
+  },
+  "checkout": {
+    "eyebrow": "Demo Payment Gateway",
+    "title": "Complete your booking payment",
+    "subtitle": "This interactive dummy gateway lets you test mobile wallet checkout, 15-minute slot hold countdown, and payment outcomes.",
+    "holdActive": "Car slot held for",
+    "holdExpired": "Hold expired",
+    "summaryTitle": "Booking summary",
+    "bookingRef": "Reference",
+    "route": "Route",
+    "pickup": "Pickup",
+    "mode": "Rental mode",
+    "vehicle": "Vehicle",
+    "payableNow": "Total payable now",
+    "walletTitle": "Choose mobile wallet",
+    "walletNumberLabel": "Wallet phone number",
+    "walletPinLabel": "Demo PIN (any 4–5 digits)",
+    "paySuccess": "Simulate Successful Payment",
+    "payFail": "Simulate Failed Payment",
+    "payLate": "Simulate Late Payment (After Expiry)",
+    "processing": "Verifying payment with gateway...",
+    "demoNotice": "Demo mode: No real money is charged. Live bKash / Nagad / SSLCommerz credentials will plug into this exact flow in Phase 4.",
+    "pickupAddressLabel": "Pickup address",
+    "pickupAddressPlaceholder": "House, Road, Block, Area (e.g. Road 11, Banani, Dhaka)",
+    "contactPhoneLabel": "Contact phone (BD)",
+    "acceptTerms": "I accept the trip terms, fuel/toll policy, and cancellation rules.",
+    "validationError": "Please enter a valid pickup address, phone number, wallet number, and accept the terms."
+  },
+  "paymentResult": {
+    "successTitle": "Booking Confirmed!",
+    "successDesc": "Your server-verified payment is complete and an SMS confirmation has been queued for your phone.",
+    "failedTitle": "Payment Not Completed",
+    "failedDesc": "No worries—your car slot is still held while the 15-minute timer is active. You can retry payment right away.",
+    "lateTitle": "Payment Received After Hold Expiry",
+    "lateDesc": "Your hold timer expired before confirmation. Our server checks slot availability automatically—if unavailable, a full refund is queued for admin approval.",
+    "tranId": "Transaction ID",
+    "bookingId": "Booking ID",
+    "amountPaid": "Amount",
+    "gateway": "Wallet",
+    "status": "Status",
+    "retryPayment": "Retry Payment",
+    "backHome": "Return to Home",
+    "browseMore": "Browse More Cars"
+  },
+  "termsPage": {
+    "eyebrow": "Policies & Trip Rules",
+    "title": "Clear terms, zero fine-print traps",
+    "subtitle": "Draft operational defaults for v1—easily editable as final business policies are confirmed.",
+    "sections": {
+      "limitsTitle": "1. Trip limits & waiting",
+      "limitsBody": "Each fixed-price route specifies its included duration and route corridor. Extra waiting beyond 30 minutes of grace time or route detours are billed at published hourly/km rates.",
+      "fuelTitle": "2. Fuel & tolls",
+      "fuelBody": "Unless explicitly marked as fuel-included on a route package, fuel and expressway/bridge tolls are paid by the customer based on actual receipts.",
+      "cancelTitle": "3. Cancellation & refunds",
+      "cancelBody": "Customers can request cancellation from their booking details page. Cancellations made 24+ hours before pickup qualify for a full refund after admin review. If self-drive documents are rejected and not re-uploaded in time, the booking can be cancelled for a refund.",
+      "selfDriveTitle": "4. Self-drive verification & deposit",
+      "selfDriveBody": "Self-drive renters must upload a valid Bangladesh NID and driving licence. Staff review and approve documents before handover. Any refundable security deposit policy will be displayed clearly before payment."
+    }
+  },
+  "footer": {
+    "description": "Modern fixed-price car rentals in Bangladesh. Transparent fares, inspected vehicles, and mobile wallet payments.",
+    "quickLinks": "Explore",
+    "support": "Operations Desk",
+    "hours": "Daily, 6:00 AM – 11:30 PM (BST)",
+    "copyright": "© {year} RT Rentals. All rights reserved."
+  },
+  "auth": {
+    "badge": "Phone OTP Login",
+    "title": "Sign in with your mobile",
+    "subtitle": "We will send a 6-digit verification code to confirm your account.",
+    "verifyTitle": "Enter verification code",
+    "verifySubtitle": "Enter the 6-digit OTP sent to {phone}.",
+    "phoneLabel": "Bangladesh mobile number",
+    "otpLabel": "6-digit OTP code",
+    "sendOtp": "Send OTP Code",
+    "sending": "Sending OTP...",
+    "verifyAndLogin": "Verify & Continue",
+    "verifying": "Verifying...",
+    "changePhone": "Use a different phone number",
+    "devHintTitle": "Local dev mode",
+    "devHintBody": "Use 01700000000 for Admin or 01700000001 for Staff. Since SMS_API_KEY is not set yet, your 6-digit OTP will appear right on screen.",
+    "devOtpLabel": "Dev OTP code",
+    "genericError": "Something went wrong. Please check your input and try again."
+  },
+  "common": {
+    "bdt": "BDT",
+    "loading": "Loading...",
+    "error": "Something went wrong. Please try again.",
+    "demoBadge": "Phase 1 Preview"
+  }
+}
