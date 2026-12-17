@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import { setRequestLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
@@ -46,6 +46,7 @@ export default async function AdminPage({
     allBookings,
     allRefunds,
     allDocuments,
+    allStaff,
   ] = await Promise.all([
     db.select().from(cars).orderBy(desc(cars.createdAt)),
     db.select().from(routes).orderBy(desc(routes.createdAt)),
@@ -83,6 +84,18 @@ export default async function AdminPage({
       .from(documents)
       .innerJoin(users, eq(documents.userId, users.id))
       .orderBy(desc(documents.createdAt)),
+    user.role === "admin"
+      ? db
+          .select({
+            id: users.id,
+            phone: users.phone,
+            name: users.name,
+            role: users.role,
+          })
+          .from(users)
+          .where(inArray(users.role, ["staff", "admin"]))
+          .orderBy(desc(users.createdAt))
+      : Promise.resolve([]),
   ]);
 
   return (
@@ -154,6 +167,7 @@ export default async function AdminPage({
         userPhone: r.userPhone,
         userName: r.userName,
       }))}
+      initialStaff={allStaff}
     />
   );
 }

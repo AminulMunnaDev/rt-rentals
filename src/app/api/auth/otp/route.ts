@@ -5,6 +5,7 @@ import { z } from "zod";
 import { otps } from "@/server/db/schema";
 import { getDb } from "@/server/lib/db";
 import { hashOtp, normalizeBdPhone } from "@/server/auth/session";
+import { sendOtpSms } from "@/server/services/sms";
 
 const requestOtpSchema = z.object({
   phone: z
@@ -54,10 +55,10 @@ export async function POST(request: Request) {
       attempts: 0,
     });
 
-    const smsConfigured = Boolean(process.env.SMS_API_KEY?.trim());
-    if (!smsConfigured) {
-      console.info(`[DEV OTP] Phone ${phone} -> ${code} (expires in ${OTP_TTL_MINUTES}m)`);
-    }
+    const smsConfigured = Boolean(
+      process.env.SMS_API_KEY?.trim() && process.env.SMS_API_URL?.trim()
+    );
+    await sendOtpSms(phone, code, OTP_TTL_MINUTES);
 
     return NextResponse.json({
       ok: true,

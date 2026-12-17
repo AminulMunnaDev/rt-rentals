@@ -17,6 +17,7 @@ import { requireRole } from "@/server/auth/session";
 import { expireOverdueBookings } from "@/server/services/availability";
 import { buildSlotTimestamps } from "@/server/services/slots";
 import { RENTAL_CONFIG } from "@/server/lib/config";
+import { sendDriverAssignedSms } from "@/server/services/sms";
 
 const adminBookingActionSchema = z.discriminatedUnion("action", [
   z.object({
@@ -163,6 +164,12 @@ export async function PATCH(request: Request) {
           .update(bookings)
           .set({ driverId: driver.id, updatedAt: new Date() })
           .where(eq(bookings.id, booking.id));
+      });
+      await sendDriverAssignedSms({
+        phone: booking.contactPhone,
+        bookingCode: booking.code,
+        driverName: driver.name,
+        driverPhone: driver.phone,
       });
       return NextResponse.json({ ok: true });
     } catch (err) {

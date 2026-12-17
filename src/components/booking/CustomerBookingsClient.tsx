@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRight, Calendar, CheckCircle2, XCircle } from "lucide-react";
-import { useLocale } from "next-intl";
+import { ArrowRight, Calendar, CheckCircle2, Eye, XCircle } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { getLocalized, type LocalizedText } from "@/lib/demo-catalog";
@@ -31,6 +31,7 @@ export function CustomerBookingsClient({
   initialBookings: CustomerBookingItem[];
 }) {
   const locale = useLocale() as AppLocale;
+  const t = useTranslations("bookingsPage");
   const [bookings, setBookings] = React.useState(initialBookings);
   const [feedback, setFeedback] = React.useState<string | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
@@ -46,7 +47,7 @@ export function CustomerBookingsClient({
       });
       const data = await res.json();
       if (!res.ok) {
-        setFeedback(data.error ?? "Could not request cancellation.");
+        setFeedback(data.error ?? t("cancelError"));
         return;
       }
 
@@ -54,11 +55,9 @@ export function CustomerBookingsClient({
         setBookings((prev) =>
           prev.map((b) => (b.id === id ? { ...b, status: "cancelled" } : b))
         );
-        setFeedback("Pending hold cancelled and car slots released.");
+        setFeedback(t("holdReleased"));
       } else {
-        setFeedback(
-          data.message ?? "Cancellation & refund request sent for admin review."
-        );
+        setFeedback(t("cancelRequested"));
       }
     } finally {
       setBusyId(null);
@@ -68,10 +67,8 @@ export function CustomerBookingsClient({
   if (bookings.length === 0) {
     return (
       <Card className="p-8 text-center">
-        <p className="text-base font-bold text-ink">No bookings yet</p>
-        <p className="mt-1 text-sm text-ink-muted">
-          Choose a route and car to lock a fixed-price trip in under 3 minutes.
-        </p>
+        <p className="text-base font-bold text-ink">{t("emptyTitle")}</p>
+        <p className="mt-1 text-sm text-ink-muted">{t("emptyDesc")}</p>
         <Link
           href="/cars"
           className={buttonClasses({
@@ -80,7 +77,7 @@ export function CustomerBookingsClient({
             className: "mt-5",
           })}
         >
-          <span>Browse Available Cars</span>
+          <span>{t("browseCars")}</span>
           <ArrowRight className="h-4 w-4" />
         </Link>
       </Card>
@@ -165,24 +162,34 @@ export function CustomerBookingsClient({
                 {formatPaisa(b.pricePaisa, locale)}
               </span>
               <div className="flex flex-wrap gap-2">
+                <Link
+                  href={`/bookings/${b.id}`}
+                  className={buttonClasses({ variant: "outline", size: "sm" })}
+                >
+                  <Eye className="h-4 w-4" />
+                  <span>{t("viewDetails")}</span>
+                </Link>
                 {b.status === "pending_payment" && (
                   <Link
                     href={`/checkout/${b.id}`}
                     className={buttonClasses({ variant: "primary", size: "sm" })}
                   >
-                    Pay Now
+                    {t("payNow")}
                   </Link>
                 )}
                 {(b.status === "pending_payment" || b.status === "confirmed") && (
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     disabled={busyId === b.id}
                     onClick={() => handleCancel(b.id)}
+                    className="text-primary hover:bg-primary-soft"
                   >
-                    <XCircle className="h-4 w-4 text-primary" />
+                    <XCircle className="h-4 w-4" />
                     <span>
-                      {b.status === "confirmed" ? "Request Cancel" : "Release Hold"}
+                      {b.status === "confirmed"
+                        ? t("requestCancel")
+                        : t("releaseHold")}
                     </span>
                   </Button>
                 )}

@@ -15,6 +15,7 @@ import { RENTAL_CONFIG } from "@/server/lib/config";
 import type { RentalMode } from "@/lib/demo-catalog";
 import { expireOverdueBookings } from "./availability";
 import { buildSlotTimestamps, parseDhakaDateTime } from "./slots";
+import { sendBookingConfirmedSms } from "./sms";
 
 export class SlotConflictError extends Error {
   constructor(message = "This car is no longer available for the selected time slot.") {
@@ -295,6 +296,12 @@ export async function processDemoPayment(input: {
         .returning();
     });
 
+    await sendBookingConfirmedSms({
+      phone: updated.contactPhone,
+      bookingCode: updated.code,
+      amountTaka: Math.round(updated.pricePaisa / 100),
+    });
+
     return {
       resultStatus: "success" as const,
       booking: updated,
@@ -379,6 +386,12 @@ export async function processDemoPayment(input: {
         .set({ status: "confirmed", updatedAt: now })
         .where(eq(bookings.id, booking.id))
         .returning();
+    });
+
+    await sendBookingConfirmedSms({
+      phone: updated.contactPhone,
+      bookingCode: updated.code,
+      amountTaka: Math.round(updated.pricePaisa / 100),
     });
 
     return {

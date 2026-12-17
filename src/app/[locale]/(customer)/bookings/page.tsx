@@ -1,5 +1,5 @@
 import { desc, eq } from "drizzle-orm";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { bookings, cars, documents, routes } from "@/server/db/schema";
@@ -30,7 +30,7 @@ export default async function CustomerBookingsPage({
   await expireOverdueBookings();
   const db = getDb();
 
-  const [rows, userDocs] = await Promise.all([
+  const [rows, userDocs, t] = await Promise.all([
     db
       .select({
         booking: bookings,
@@ -48,6 +48,7 @@ export default async function CustomerBookingsPage({
       .from(documents)
       .where(eq(documents.userId, user.id))
       .orderBy(desc(documents.createdAt)),
+    getTranslations("bookingsPage"),
   ]);
 
   return (
@@ -57,11 +58,9 @@ export default async function CustomerBookingsPage({
           {user.phone}
         </Badge>
         <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-          My Bookings & Documents
+          {t("title")}
         </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Track active holds, confirmed trips, cancellation requests, and self-drive NID/licence verification.
-        </p>
+        <p className="mt-1 text-sm text-ink-muted">{t("subtitle")}</p>
       </div>
 
       <DocumentUploadCard

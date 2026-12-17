@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { CheckCircle2, FileCheck2, ShieldAlert, Upload } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 
@@ -18,6 +19,7 @@ export function DocumentUploadCard({
 }: {
   initialDocuments: DocumentItem[];
 }) {
+  const t = useTranslations("docs");
   const [docs, setDocs] = React.useState<DocumentItem[]>(initialDocuments);
   const [uploading, setUploading] = React.useState<"nid" | "driving_licence" | null>(
     null
@@ -44,14 +46,12 @@ export function DocumentUploadCard({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Upload failed");
+        setError(data.error ?? t("uploadFailed"));
         return;
       }
 
       setDocs((prev) => [data.document, ...prev]);
-      setMessage(
-        `${type === "nid" ? "NID" : "Driving Licence"} uploaded for staff review.`
-      );
+      setMessage(t("uploadedNotice"));
     } finally {
       setUploading(null);
     }
@@ -63,11 +63,9 @@ export function DocumentUploadCard({
         <div>
           <h2 className="flex items-center gap-2 text-base font-bold text-ink">
             <FileCheck2 className="h-5 w-5 text-secondary" aria-hidden="true" />
-            Self-Drive Verification Documents
+            {t("title")}
           </h2>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            Upload your Bangladesh NID and valid Driving Licence (JPG, PNG, WEBP, or PDF up to 5 MB). Stored privately for staff review only.
-          </p>
+          <p className="mt-0.5 text-xs text-ink-muted">{t("subtitle")}</p>
         </div>
       </div>
 
@@ -87,8 +85,8 @@ export function DocumentUploadCard({
       <div className="grid gap-3 sm:grid-cols-2">
         {(
           [
-            { type: "nid", title: "National ID (NID)" },
-            { type: "driving_licence", title: "Driving Licence" },
+            { type: "nid", title: t("nid") },
+            { type: "driving_licence", title: t("licence") },
           ] as const
         ).map((item) => {
           const latest = latestOf(item.type);
@@ -110,12 +108,12 @@ export function DocumentUploadCard({
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-bold text-ink">{item.title}</span>
                   <Badge tone={tone}>
-                    {latest ? latest.status.toUpperCase() : "REQUIRED"}
+                    {latest ? latest.status.toUpperCase() : t("required")}
                   </Badge>
                 </div>
                 {latest?.reviewNote && (
                   <p className="mt-1.5 text-xs font-medium text-primary">
-                    Note: {latest.reviewNote}
+                    {latest.reviewNote}
                   </p>
                 )}
               </div>
@@ -125,10 +123,10 @@ export function DocumentUploadCard({
                   <Upload className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                   <span>
                     {uploading === item.type
-                      ? "Uploading..."
+                      ? t("uploading")
                       : latest
-                      ? "Re-upload file"
-                      : "Choose file"}
+                      ? t("reupload")
+                      : t("chooseFile")}
                   </span>
                   <input
                     type="file"

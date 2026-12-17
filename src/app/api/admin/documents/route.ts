@@ -5,6 +5,7 @@ import { bookings, documents, users } from "@/server/db/schema";
 import { getDb } from "@/server/lib/db";
 import { requireRole } from "@/server/auth/session";
 import { getUserDocumentApprovalStatus } from "@/server/services/booking";
+import { sendDocumentReviewSms } from "@/server/services/sms";
 
 const reviewDocSchema = z.object({
   id: z.string().uuid(),
@@ -74,6 +75,20 @@ export async function PATCH(request: Request) {
     .where(
       and(eq(bookings.userId, updated.userId), eq(bookings.mode, "self_drive"))
     );
+
+  const [docOwner] = await db
+    .select({ phone: users.phone })
+    .from(users)
+    .where(eq(users.id, updated.userId))
+    .limit(1);
+
+  if (docOwner) {
+    await sendDocumentReviewSms({
+      phone: docOwner.phone,
+      docType: updated.type,
+      status: parsed.data.status,
+    });
+  }
 
   return NextResponse.json({ document: updated, aggregateStatus });
 }

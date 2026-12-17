@@ -12,6 +12,8 @@ import {
   Plus,
   ShieldCheck,
   Trash2,
+  Upload,
+  UserCog,
   Users,
 } from "lucide-react";
 import { useLocale } from "next-intl";
@@ -97,6 +99,13 @@ export interface AdminDocumentRow {
   userName: string;
 }
 
+export interface AdminStaffRow {
+  id: string;
+  phone: string;
+  name: string;
+  role: "customer" | "staff" | "admin";
+}
+
 interface AdminConsoleProps {
   user: { phone: string; name: string; role: string };
   initialCars: AdminCarRow[];
@@ -106,9 +115,10 @@ interface AdminConsoleProps {
   initialBookings: AdminBookingRow[];
   initialRefunds: AdminRefundRow[];
   initialDocuments: AdminDocumentRow[];
+  initialStaff: AdminStaffRow[];
 }
 
-type TabId = "bookings" | "documents" | "cars" | "routes" | "drivers";
+type TabId = "bookings" | "documents" | "cars" | "routes" | "drivers" | "staff";
 
 const CAR_IMAGE_PRESETS = [
   { label: "Sedan Studio", value: "/images/car-sedan.jpg" },
@@ -126,6 +136,7 @@ export function AdminConsole({
   initialBookings,
   initialRefunds,
   initialDocuments,
+  initialStaff,
 }: AdminConsoleProps) {
   const locale = useLocale() as AppLocale;
   const router = useRouter();
@@ -139,6 +150,11 @@ export function AdminConsole({
   const [bookings, setBookings] = React.useState(initialBookings);
   const [refunds, setRefunds] = React.useState(initialRefunds);
   const [documents, setDocuments] = React.useState(initialDocuments);
+  const [staffMembers, setStaffMembers] = React.useState(initialStaff);
+  const [uploadingPhoto, setUploadingPhoto] = React.useState(false);
+  const [staffName, setStaffName] = React.useState("");
+  const [staffPhone, setStaffPhone] = React.useState("");
+  const [staffRole, setStaffRole] = React.useState<"staff" | "admin">("staff");
   const [notice, setNotice] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -206,6 +222,80 @@ export function AdminConsole({
       const d = await docsRes.json();
       setDocuments(d.documents);
     }
+    if (isAdmin) {
+      const staffRes = await fetch("/api/admin/staff");
+      if (staffRes.ok) {
+        const d = await staffRes.json();
+        setStaffMembers(d.staff);
+      }
+    }
+  }
+
+  async function handleCarPhotoUpload(file: File | null) {
+    if (!file) return;
+    setUploadingPhoto(true);
+    setError(null);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: form,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Car photo upload failed");
+        return;
+      }
+      setCarImage(data.url);
+      flash("Car photo uploaded and ready to save.");
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
+
+  async function handleAddStaff(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/staff", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: staffName,
+          phone: staffPhone,
+          role: staffRole,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Failed to save staff account");
+        return;
+      }
+      setStaffName("");
+      setStaffPhone("");
+      await refreshAll();
+      flash("Staff account saved in PostgreSQL.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDemoteStaff(id: string) {
+    setError(null);
+    const res = await fetch("/api/admin/staff", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, role: "customer" }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setError(data.error ?? "Could not update role");
+      return;
+    }
+    await refreshAll();
+    flash("Staff access revoked.");
   }
 
   async function handleLogout() {
@@ -471,6 +561,9 @@ export function AdminConsole({
             { id: "cars", label: "Cars", icon: CarFront },
             { id: "routes", label: "Routes & Pricing", icon: MapPin },
             { id: "drivers", label: "Drivers", icon: Users },
+            ...(isAdmin
+              ? ([{ id: "staff", label: `Staff (${staffMembers.length})`, icon: UserCog }] as const)
+              : []),
           ] as const
         ).map((item) => {
           const Icon = item.icon;
@@ -802,17 +895,47 @@ export function AdminConsole({
                   required
                   className="h-11 w-full rounded-xl border border-border-warm bg-canvas px-3.5 text-sm font-medium text-ink focus:border-primary focus:outline-none"
                 />
-                <select
-                  value={carImage}
-                  onChange={(e) => setCarImage(e.target.value)}
-                  className="h-11 w-full rounded-xl border border-border-warm bg-canvas px-3 text-sm font-medium text-ink focus:border-primary focus:outline-none"
-                >
-                  {CAR_IMAGE_PRESETS.map((p) => (
-                    <option key={p.value} value={p.value}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
+                <div className="space-y-2 rounded-2xl border border-border-warm bg-surface-warm/60 p-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={carImage}
+                    alt="Car preview"
+                    className="h-28 w-full rounded-xl bg-surface object-cover"
+                  />
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <select
+                      value={
+                        CAR_IMAGE_PRESETS.some((p) => p.value === carImage)
+                          ? carImage
+                          : ""
+                      }
+                      onChange={(e) => {
+                        if (e.target.value) setCarImage(e.target.value);
+                      }}
+                      className="h-10 flex-1 rounded-xl border border-border-warm bg-surface px-2.5 text-xs font-medium text-ink focus:border-primary focus:outline-none"
+                    >
+                      <option value="">Custom uploaded photo</option>
+                      {CAR_IMAGE_PRESETS.map((p) => (
+                        <option key={p.value} value={p.value}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
+                    <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border-warm bg-surface px-3 text-xs font-semibold text-ink hover:border-primary/40">
+                      <Upload className="h-3.5 w-3.5 text-primary" />
+                      <span>{uploadingPhoto ? "Uploading..." : "Upload Photo"}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={uploadingPhoto}
+                        onChange={(e) =>
+                          handleCarPhotoUpload(e.target.files?.[0] ?? null)
+                        }
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                </div>
                 <label className="flex items-center gap-2 text-xs font-semibold text-ink-muted">
                   <input
                     type="checkbox"
@@ -1117,6 +1240,76 @@ export function AdminConsole({
                 >
                   {driver.active ? "Deactivate" : "Activate"}
                 </Button>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* STAFF MANAGEMENT TAB (Admin only) */}
+      {tab === "staff" && isAdmin && (
+        <div className="grid gap-6 lg:grid-cols-12">
+          <Card className="p-5 lg:col-span-4">
+            <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-ink">
+              <Plus className="h-4 w-4 text-primary" aria-hidden="true" />
+              Add or promote staff
+            </h2>
+            <form onSubmit={handleAddStaff} className="space-y-3">
+              <input
+                value={staffName}
+                onChange={(e) => setStaffName(e.target.value)}
+                placeholder="Full name"
+                required
+                className="h-11 w-full rounded-xl border border-border-warm bg-canvas px-3.5 text-sm font-medium text-ink"
+              />
+              <input
+                value={staffPhone}
+                onChange={(e) => setStaffPhone(e.target.value)}
+                placeholder="Phone (017XXXXXXXX)"
+                required
+                className="h-11 w-full rounded-xl border border-border-warm bg-canvas px-3.5 text-sm font-medium text-ink"
+              />
+              <select
+                value={staffRole}
+                onChange={(e) => setStaffRole(e.target.value as "staff" | "admin")}
+                className="h-11 w-full rounded-xl border border-border-warm bg-canvas px-3 text-sm font-semibold text-ink"
+              >
+                <option value="staff">Staff (bookings, docs, drivers)</option>
+                <option value="admin">Admin (full rights + pricing & refunds)</option>
+              </select>
+              <Button type="submit" size="md" disabled={busy} className="w-full">
+                Save Team Member
+              </Button>
+            </form>
+          </Card>
+
+          <div className="space-y-3 lg:col-span-8">
+            {staffMembers.map((member) => (
+              <Card
+                key={member.id}
+                className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-bold text-ink">
+                      {member.name || "Team Member"}
+                    </h3>
+                    <Badge tone={member.role === "admin" ? "primary" : "secondary"}>
+                      {member.role.toUpperCase()}
+                    </Badge>
+                  </div>
+                  <p className="mt-0.5 text-xs text-ink-muted">{member.phone}</p>
+                </div>
+
+                {member.phone !== user.phone && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleDemoteStaff(member.id)}
+                  >
+                    Revoke Access
+                  </Button>
+                )}
               </Card>
             ))}
           </div>

@@ -46,6 +46,16 @@ export async function Footer() {
                 {tNav("terms")}
               </Link>
             </li>
+            <li>
+              <Link href="/privacy" className="hover:text-primary">
+                {tNav("privacy")}
+              </Link>
+            </li>
+            <li>
+              <Link href="/refund-policy" className="hover:text-primary">
+                {tNav("refundPolicy")}
+              </Link>
+            </li>
           </ul>
         </div>
 
