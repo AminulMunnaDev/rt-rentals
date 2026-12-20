@@ -109,6 +109,8 @@ export const cars = pgTable(
     fuelType: jsonb("fuel_type").$type<LocalizedJson>().notNull(),
     images: jsonb("images").$type<string[]>().notNull().default([]),
     modes: text("modes").array().notNull(),
+    perKmPaisa: integer("per_km_paisa").notNull().default(3000),
+    minFarePaisa: integer("min_fare_paisa").notNull().default(120000),
     accentBadge: jsonb("accent_badge").$type<LocalizedJson | null>(),
     active: boolean("active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -187,10 +189,13 @@ export const bookings = pgTable(
     driverId: uuid("driver_id").references(() => drivers.id, {
       onDelete: "set null",
     }),
-    routeId: uuid("route_id")
-      .notNull()
-      .references(() => routes.id),
-    mode: rentalModeEnum("mode").notNull(),
+    routeId: uuid("route_id").references(() => routes.id, {
+      onDelete: "set null",
+    }),
+    fromName: text("from_name").notNull().default(""),
+    toName: text("to_name").notNull().default(""),
+    distanceKm: integer("distance_km").notNull().default(0),
+    mode: rentalModeEnum("mode").notNull().default("with_driver"),
     pickupAddress: text("pickup_address").notNull().default(""),
     contactPhone: text("contact_phone").notNull(),
     startAt: timestamp("start_at", { withTimezone: true }).notNull(),

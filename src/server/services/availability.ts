@@ -1,10 +1,13 @@
 import { and, asc, eq, inArray, lte } from "drizzle-orm";
-import { bookings, carSlots, cars, driverSlots, routePrices, routes } from "@/server/db/schema";
+import { bookings, carSlots, cars, driverSlots } from "@/server/db/schema";
 import { getDb, isDatabaseConfigured } from "@/server/lib/db";
 import { RENTAL_CONFIG } from "@/server/lib/config";
-import type { RentalMode } from "@/lib/demo-catalog";
+import {
+  calculateDistanceFarePaisa,
+  estimateDurationMinutes,
+} from "@/lib/bangladesh-places";
 import { buildSlotTimestamps, parseDhakaDateTime } from "./slots";
-import type { CatalogCar, CatalogRoute } from "./catalog";
+import type { CatalogCar } from "./catalog";
 
 /**
  * Expires all overdue pending_payment bookings and releases their car/driver slots.
@@ -48,60 +51,39 @@ export interface AvailableCarResult extends CatalogCar {
 }
 
 export async function searchAvailableCars(params: {
-  routeSlugOrId?: string;
+  distanceKm: number;
+  durationMinutes?: number;
   date?: string;
   time?: string;
-  mode: RentalMode;
 }): Promise<{
-  route: CatalogRoute | null;
   cars: AvailableCarResult[];
-  allRoutes: CatalogRoute[];
+  distanceKm: number;
+  durationMinutes: number;
   expiredReleased: number;
 }> {
   const expiredReleased = await expireOverdueBookings();
   const db = getDb();
 
-  const [activeRoutes, activeCars, allPrices] = await Promise.all([
-    db
-      .select()
-      .from(routes)
-      .where(eq(routes.active, true))
-      .orderBy(asc(routes.createdAt)),
-    db
-      .select()
-      .from(cars)
-      .where(eq(cars.active, true))
-      .orderBy(asc(cars.createdAt)),
-    db.select().from(routePrices),
-  ]);
+  const distanceKm = Math.max(1, Math.round(params.distanceKm));
+  const durationMinutes =
+    params.durationMinutes && params.durationMinutes > 0
+      ? Math.round(params.durationMinutes)
+      : estimateDurationMinutes(distanceKm);
 
-  const mappedRoutes: CatalogRoute[] = activeRoutes.map((r) => ({
-    id: r.id,
-    slug: r.slug,
-    name: r.name,
-    subtitle: r.subtitle,
-    tag: r.tag,
-    durationMinutes: r.durationMinutes,
-    distanceKm: r.distanceKm,
-    popular: r.popular,
-    active: r.active,
-  }));
-
-  const route =
-    mappedRoutes.find(
-      (r) => r.slug === params.routeSlugOrId || r.id === params.routeSlugOrId
-    ) ??
-    mappedRoutes[0] ??
-    null;
+  const activeCars = await db
+    .select()
+    .from(cars)
+    .where(eq(cars.active, true))
+    .orderBy(asc(cars.createdAt));
 
   let busyCarIds = new Set<string>();
 
-  if (route && params.date && params.time) {
+  if (params.date && params.time) {
     try {
       const startAt = parseDhakaDateTime(params.date, params.time);
       const { slots } = buildSlotTimestamps(
         startAt,
-        route.durationMinutes,
+        durationMinutes,
         RENTAL_CONFIG.turnaroundBufferMinutes
       );
 
@@ -118,43 +100,36 @@ export async function searchAvailableCars(params: {
   }
 
   const availableCars: AvailableCarResult[] = activeCars
-    .filter((car) => car.modes.includes(params.mode) && !busyCarIds.has(car.id))
-    .map((car) => {
-      const priceRow = route
-        ? allPrices.find(
-            (p) =>
-              p.routeId === route.id &&
-              p.carType === car.type &&
-              p.mode === params.mode
-          )
-        : undefined;
-
-      return {
-        id: car.id,
-        slug: car.slug,
-        name: car.name,
-        type: car.type,
-        typeLabel: car.typeLabel,
-        plate: car.plate,
-        seats: car.seats,
-        luggage: car.luggage,
-        transmission: car.transmission,
-        fuelType: car.fuelType,
-        image: car.images[0] ?? "/images/car-sedan.jpg",
-        images: car.images,
-        modes: car.modes.filter(
-          (m): m is RentalMode => m === "with_driver" || m === "self_drive"
-        ),
-        accentBadge: car.accentBadge ?? null,
-        active: car.active,
-        pricePaisa: priceRow?.pricePaisa ?? 450000,
-      };
-    });
+    .filter((car) => !busyCarIds.has(car.id))
+    .map((car) => ({
+      id: car.id,
+      slug: car.slug,
+      name: car.name,
+      type: car.type,
+      typeLabel: car.typeLabel,
+      plate: car.plate,
+      seats: car.seats,
+      luggage: car.luggage,
+      transmission: car.transmission,
+      fuelType: car.fuelType,
+      image: car.images[0] ?? "/images/car-sedan.jpg",
+      images: car.images,
+      modes: ["with_driver"],
+      perKmPaisa: car.perKmPaisa,
+      minFarePaisa: car.minFarePaisa,
+      accentBadge: car.accentBadge ?? null,
+      active: car.active,
+      pricePaisa: calculateDistanceFarePaisa({
+        distanceKm,
+        perKmPaisa: car.perKmPaisa,
+        minFarePaisa: car.minFarePaisa,
+      }),
+    }));
 
   return {
-    route,
     cars: availableCars,
-    allRoutes: mappedRoutes,
+    distanceKm,
+    durationMinutes,
     expiredReleased,
   };
 }

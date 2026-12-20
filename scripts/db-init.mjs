@@ -93,6 +93,8 @@ CREATE TABLE IF NOT EXISTS cars (
   fuel_type jsonb NOT NULL,
   images jsonb NOT NULL DEFAULT '[]'::jsonb,
   modes text[] NOT NULL,
+  per_km_paisa integer NOT NULL DEFAULT 3000,
+  min_fare_paisa integer NOT NULL DEFAULT 120000,
   accent_badge jsonb,
   active boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -145,8 +147,11 @@ CREATE TABLE IF NOT EXISTS bookings (
   user_id uuid NOT NULL REFERENCES users(id),
   car_id uuid NOT NULL REFERENCES cars(id),
   driver_id uuid REFERENCES drivers(id) ON DELETE SET NULL,
-  route_id uuid NOT NULL REFERENCES routes(id),
-  mode rental_mode NOT NULL,
+  route_id uuid REFERENCES routes(id) ON DELETE SET NULL,
+  from_name text NOT NULL DEFAULT '',
+  to_name text NOT NULL DEFAULT '',
+  distance_km integer NOT NULL DEFAULT 0,
+  mode rental_mode NOT NULL DEFAULT 'with_driver',
   pickup_address text NOT NULL DEFAULT '',
   contact_phone text NOT NULL,
   start_at timestamptz NOT NULL,
@@ -201,6 +206,13 @@ CREATE TABLE IF NOT EXISTS refunds (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS refunds_payment_idx ON refunds (payment_id);
+
+ALTER TABLE cars ADD COLUMN IF NOT EXISTS per_km_paisa integer NOT NULL DEFAULT 3000;
+ALTER TABLE cars ADD COLUMN IF NOT EXISTS min_fare_paisa integer NOT NULL DEFAULT 120000;
+ALTER TABLE bookings ALTER COLUMN route_id DROP NOT NULL;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS from_name text NOT NULL DEFAULT '';
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS to_name text NOT NULL DEFAULT '';
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS distance_km integer NOT NULL DEFAULT 0;
 `;
 
 async function main() {

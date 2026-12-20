@@ -204,21 +204,18 @@ export function DummyPaymentGateway({
 
   return (
     <div className="space-y-6">
-      {/* Automotive Highway 3-Step Checkout Track */}
-      <div className="relative overflow-hidden rounded-2xl border border-border-warm bg-ink px-4 py-3.5 text-white shadow-xs">
-        <div className="highway-strip pointer-events-none absolute inset-x-8 top-1/2 h-[2px] -translate-y-1/2 opacity-40" />
-        <div className="relative grid grid-cols-3 gap-2 text-center text-xs font-bold">
-          <div className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-secondary/20 px-2 py-2 text-secondary">
-            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-            <span>1. Car Locked</span>
-          </div>
-          <div className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-2 py-2 text-white shadow-xs">
-            <CarFront className="h-3.5 w-3.5 shrink-0" />
-            <span>2. Wallet Pay</span>
-          </div>
-          <div className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/8 px-2 py-2 text-white/65">
-            <span>3. Keys & Pickup</span>
-          </div>
+      {/* Clean Minimal 3-Step Checkout Progress */}
+      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-border-warm bg-surface p-2 text-center text-xs font-semibold">
+        <div className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-secondary-soft px-2 py-2 text-secondary">
+          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+          <span>1. Car Locked</span>
+        </div>
+        <div className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-ink px-2 py-2 text-white">
+          <CarFront className="h-3.5 w-3.5 shrink-0" />
+          <span>2. Payment</span>
+        </div>
+        <div className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-surface-warm px-2 py-2 text-ink-muted">
+          <span>3. Confirmed</span>
         </div>
       </div>
 

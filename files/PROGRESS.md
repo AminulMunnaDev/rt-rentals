@@ -2,6 +2,13 @@
 
 Last updated: December 20, 2026
 
+## Latest Product Update (Chauffeur-Only + Interactive Map + Per-KM Pricing + Minimal Redesign)
+- **Chauffeur-Driven Only:** Removed all self-drive toggles, badges, mode switchers, and self-drive customer document steps across storefront, checkout, bookings, and Admin car forms.
+- **Interactive Departure → Destination Map on Home (`/`):** Built with Leaflet + OpenStreetMap (`/api/geo/search`, `/api/geo/reverse`, `/api/geo/route` via Nominatim & OSRM). Includes mouse-wheel scroll zoom, `+`/`−` zoom buttons, Fit Route recenter button, and a **Full-Screen Map Picker** modal so users can search or pin Departure (`A`) and Destination (`B`) accurately (e.g. **Dhaka → Pakundia**).
+- **Dedicated Browse Cars & Car Info (`/cars`, `/cars/[id]`):** Exploring cars shows pure vehicle information (specs, plate, AC, transmission, fuel, seating, luggage, `৳/km` rate, and minimum fare) with zero destination clutter. Once a route is chosen on the Home map (or via `Choose Route on Map to Book` from a car page), the booking screen switches cleanly to the selected Departure → Destination fare breakdown and 15-minute slot hold.
+- **Per-KM Pricing (Without Tolls):** Added `per_km_paisa` and `min_fare_paisa` to PostgreSQL `cars` + custom `from_name`, `to_name`, `distance_km` on `bookings`. Fares calculate strictly server-side (`distanceKm × perKmRate`, rounded to nearest ৳10, tolls excluded) and Admin can edit any car's `৳/km` rate directly in `/admin`.
+- **Clean, Minimal UI Redesign:** Simplified palette (`#FAFAF8` canvas, `#FFFFFF` cards, `#181A20` ink, `#FF5A36` coral CTA, `#0F9D8A` confirmation teal), removed busy background textures/dark strips/excess cards, and applied generous margins & padding everywhere.
+
 ## Summary of Everything Built So Far
 
 ### 1. Core Platform & Database (PostgreSQL 18 + Drizzle ORM)
@@ -27,15 +34,16 @@ Last updated: December 20, 2026
 - **Interactive Demo Mobile Wallet Payment** (`/checkout/[bookingId]`, `POST /api/payments/demo`): Simulates bKash, Nagad, and Rocket with live 15-minute color-shifting progress bar, idempotency, success/failure/late-expiry transitions, and automatic refund queueing if a late payment collides with a taken slot.
 - **SMS Hook** (`src/server/services/sms.ts`): Wired into OTP, booking confirmation, driver assignment, and document approval/rejection (console-logged in dev; live-ready when `SMS_API_KEY` & `SMS_API_URL` are provided).
 
-### 4. Customer Experience & Car-Rental Theme
-- **Bilingual English & Bangla (`next-intl` v4):** Complete translations in `src/messages/en.json` and `src/messages/bn.json` with Hind Siliguri font and Bangla numeral formatting (`৳৪,৫০০`).
-- **Automotive Visual Language:**
-  - Global subtle tire-tread backdrop (`.road-backdrop`), gliding mini car on the Lenis highway scroll bar, asphalt amber dashed `RoadDivider` strips, Dhaka Metro `.licence-plate` tags, and dark-asphalt `PageCarBanner` headers.
-  - **Interactive 4-Car Hero Showroom** (`HeroShowroomCard.tsx`) right above the fold on Home, floating glass search dock with 1-tap route chips, "Browse by Car Class" strip, and `RouteRoadTrack` highway route cards.
-  - **Scroll-Reactive Modern Navbar** (`ModernNavbar.tsx`): Morphs into a floating glass pill on scroll, features a sliding hover pill, interactive 4-car Fleet mega-popover, `⌘K` Quick-Find command palette, account dropdown, and mobile Radix showroom drawer.
-  - **GSAP + Lenis Motion** (`SmoothScrollProvider.tsx`, `MotionPrimitives.tsx`) respecting `prefers-reduced-motion`.
+### 4. Clean & Minimal Customer Experience
+- **Bilingual English & Bangla (`next-intl` v4):** Complete translations in `src/messages/en.json` and `src/messages/bn.json` with Hind Siliguri font and Bangla numeral formatting (`৳৩,০২০`).
+- **Focused Minimal Visual Language:**
+  - Calm palette (`#FAFAF8` canvas, `#FFFFFF` cards, `#181A20` ink, `#FF5A36` coral CTA, `#0F9D8A` confirmation teal) with generous margins and padding and zero decorative clutter.
+  - **Minimal Home (`/`):** Clean hero + `HomeTripSearch` (quick route chips including `Dhaka → Pakundia`), 4-car fleet overview with `৳/km` rates, and a concise 3-step booking strip.
+  - **Interactive Route Map Search (`/cars`):** `RouteMapPlanner` + dynamic Leaflet `RouteLeafletMap` supporting both place search/select (`LocationInput`) and direct map click/drag pinning with reverse-geocoded place names, OSRM road polyline, distance/ETA display, and live per-km fare calculation (excluding highway/bridge tolls).
+  - **Clean Single-Row Navbar (`ModernNavbar.tsx`):** Focused links (`Home`, `Search & Map`, `My Bookings`, `Admin`), language switcher (`EN / বাংলা`), and account button.
+  - **GSAP + Lenis Motion** (`SmoothScrollProvider.tsx`, `MotionPrimitives.tsx`) with subtle 2px top progress bar, respecting `prefers-reduced-motion`.
   - **Performance Optimized Media:** Logo reduced from 4.16 MB → 152 KB, favicon 4.16 MB → 42 KB, fleet images ~500 KB → ~45 KB each (27× total reduction).
-- **Full Customer Pages:** Home (`/`), Live Availability Search (`/cars`), Car Details (`/cars/[id]` with live With-Driver ↔ Self-Drive mode switching & 360px sticky bar), Checkout (`/checkout/[bookingId]`), Payment Result (`/payment-result`), My Bookings (`/bookings`), Live Trip Tracker & Receipt (`/bookings/[id]`), Terms (`/terms`), Privacy (`/privacy`), Refund Policy (`/refund-policy`), custom 404 & Error screens.
+- **Full Customer Pages:** Home (`/`), Interactive Map Search (`/cars`), Chauffeur-Only Car Details (`/cars/[id]` with per-km fare breakdown excluding tolls), Checkout (`/checkout/[bookingId]`), Payment Result (`/payment-result`), My Bookings (`/bookings`), Live Trip Tracker & Receipt (`/bookings/[id]`), Terms (`/terms`), Privacy (`/privacy`), Refund Policy (`/refund-policy`), custom 404 & Error screens.
 
 ### 5. Admin Operations Workspace & Business Charts (`/admin`)
 - Modern sticky sidebar workspace (`AdminConsole.tsx`) with live search filtering, **Sync & Release Holds** button, and Sonner toast feedback.
@@ -43,15 +51,15 @@ Last updated: December 20, 2026
   - Confirmed Income, Estimated Pipeline Income, Avg Fare / Trip, and Fleet Ready KPIs.
   - 4 Recharts graphs with plain-English read guides, `7D`/`14D`/`30D` window toggle, and `Live DB / Sample Preview` toggle:
     1. Estimated Income vs Confirmed Revenue (Area Chart + Collection Rate %)
-    2. Daily Trips by Rental Mode (Stacked Bar Chart + Driver vs Self-Drive % share)
+    2. Daily Chauffeur Trips (Bar Chart + daily average badge)
     3. Booking Status Breakdown (Donut Chart with counts & percentages)
-    4. Income by Vehicle Class (Bar Chart + Top Earner badge) & Top Fixed-Price Routes leaderboard
-- **Operations Tabs:** Bookings & Refunds (driver assignment with `driver_slots` unique lock, handover blocked unless self-drive docs are approved, trip completion, Admin refund approval), Self-Drive Document Reviews, Fleet Cars CRUD (with real image uploads via `/api/admin/upload`), Routes & Fixed Prices CRUD, Drivers CRUD, and Admin Team/Staff role management (`/api/admin/staff`).
+    4. Income by Vehicle Class (Bar Chart + Top Earner badge) & Top Trip Corridors leaderboard
+- **Operations Tabs:** Bookings & Refunds (driver assignment with `driver_slots` unique lock, trip handover/completion, Admin refund approval), Fleet Cars CRUD (with real image uploads via `/api/admin/upload` and per-km `৳/km` + minimum fare editing), Drivers CRUD, and Admin Team/Staff role management (`/api/admin/staff`).
 
 ### 6. Verification Status
-- Unit tests (`npm test`): **10/10 passing** (`format`, `auth/session`, `slots`, `analytics`).
+- Unit tests (`npm test`): **13/13 passing** (`format`, `pricing`, `auth/session`, `slots`, `analytics`).
 - Typecheck (`npm run typecheck`) & ESLint (`npm run lint`): **0 errors / 0 warnings**.
-- Production build (`npm run build`): **38 routes compiled cleanly**.
+- Production build (`npm run build`): verified clean.
 - Concurrency proof: Simultaneous `POST /api/bookings` for one car verified **`[201, 409]`** against PostgreSQL 18.
 
 ## Remaining for Production Launch

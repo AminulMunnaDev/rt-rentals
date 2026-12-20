@@ -7,18 +7,22 @@ import {
   documents,
   payments,
   refunds,
-  routePrices,
   routes,
 } from "@/server/db/schema";
 import { getDb } from "@/server/lib/db";
 import { RENTAL_CONFIG } from "@/server/lib/config";
-import type { RentalMode } from "@/lib/demo-catalog";
+import {
+  calculateDistanceFarePaisa,
+  estimateDurationMinutes,
+} from "@/lib/bangladesh-places";
 import { expireOverdueBookings } from "./availability";
 import { buildSlotTimestamps, parseDhakaDateTime } from "./slots";
 import { sendBookingConfirmedSms } from "./sms";
 
 export class SlotConflictError extends Error {
-  constructor(message = "This car is no longer available for the selected time slot.") {
+  constructor(
+    message = "This car is no longer available for the selected time slot."
+  ) {
     super(message);
     this.name = "SlotConflictError";
   }
@@ -74,15 +78,17 @@ export async function getUserDocumentApprovalStatus(
 }
 
 /**
- * Atomically creates a booking hold (15 minutes) and locks all 30-min car_slots
- * inside a single PostgreSQL transaction. Unique constraint on (car_id, slot)
- * guarantees zero double-bookings under concurrent requests.
+ * Atomically creates a 15-minute chauffeur-driven booking hold priced strictly
+ * by road distance (distanceKm × car.perKmPaisa, tolls excluded) and locks
+ * 30-min car_slots in one PostgreSQL transaction.
  */
 export async function createBookingHold(input: {
   userId: string;
   carSlugOrId: string;
-  routeSlugOrId: string;
-  mode: RentalMode;
+  fromName: string;
+  toName: string;
+  distanceKm: number;
+  durationMinutes?: number;
   date: string;
   time: string;
   pickupAddress?: string;
@@ -110,54 +116,25 @@ export async function createBookingHold(input: {
   if (!car) {
     throw new BookingError("Selected car is unavailable.", 404);
   }
-  if (!car.modes.includes(input.mode)) {
-    throw new BookingError("This car does not support the selected rental mode.", 400);
-  }
 
-  const [route] = await db
-    .select()
-    .from(routes)
-    .where(
-      and(
-        eq(routes.active, true),
-        isUuid(input.routeSlugOrId)
-          ? or(eq(routes.id, input.routeSlugOrId), eq(routes.slug, input.routeSlugOrId))
-          : eq(routes.slug, input.routeSlugOrId)
-      )
-    )
-    .limit(1);
+  const safeDistanceKm = Math.max(1, Math.min(1500, Math.round(input.distanceKm)));
+  const safeDurationMins =
+    input.durationMinutes && input.durationMinutes >= 30
+      ? Math.min(2880, Math.round(input.durationMinutes))
+      : estimateDurationMinutes(safeDistanceKm);
 
-  if (!route) {
-    throw new BookingError("Selected route is unavailable.", 404);
-  }
-
-  const [priceRow] = await db
-    .select()
-    .from(routePrices)
-    .where(
-      and(
-        eq(routePrices.routeId, route.id),
-        eq(routePrices.carType, car.type),
-        eq(routePrices.mode, input.mode)
-      )
-    )
-    .limit(1);
-
-  if (!priceRow) {
-    throw new BookingError("No fixed price configured for this route and vehicle.", 400);
-  }
+  const pricePaisa = calculateDistanceFarePaisa({
+    distanceKm: safeDistanceKm,
+    perKmPaisa: car.perKmPaisa,
+    minFarePaisa: car.minFarePaisa,
+  });
 
   const startAt = parseDhakaDateTime(input.date, input.time);
   const { endAt, slots } = buildSlotTimestamps(
     startAt,
-    route.durationMinutes,
+    safeDurationMins,
     RENTAL_CONFIG.turnaroundBufferMinutes
   );
-
-  const docStatus =
-    input.mode === "self_drive"
-      ? await getUserDocumentApprovalStatus(input.userId)
-      : "not_required";
 
   const holdExpiresAt = new Date(
     Date.now() + RENTAL_CONFIG.holdDurationMinutes * 60 * 1000
@@ -171,15 +148,18 @@ export async function createBookingHold(input: {
           code: generateBookingCode(),
           userId: input.userId,
           carId: car.id,
-          routeId: route.id,
-          mode: input.mode,
+          routeId: null,
+          fromName: input.fromName.trim(),
+          toName: input.toName.trim(),
+          distanceKm: safeDistanceKm,
+          mode: "with_driver",
           pickupAddress: input.pickupAddress?.trim() ?? "",
           contactPhone: input.contactPhone.trim(),
           startAt,
           endAt,
-          pricePaisa: priceRow.pricePaisa,
+          pricePaisa,
           status: "pending_payment",
-          docStatus,
+          docStatus: "not_required",
           holdExpiresAt,
         })
         .returning();
@@ -204,10 +184,6 @@ export async function createBookingHold(input: {
   }
 }
 
-/**
- * Processes an interactive demo mobile wallet payment (success, failed, or late)
- * with idempotency and real PostgreSQL state transitions + late-payment slot re-lock/refund.
- */
 export async function processDemoPayment(input: {
   bookingId: string;
   userId: string;
@@ -229,7 +205,6 @@ export async function processDemoPayment(input: {
     throw new BookingError("Booking not found.", 404);
   }
 
-  // Idempotent guard if already confirmed
   if (booking.status === "confirmed") {
     const [existingPayment] = await db
       .select()
@@ -246,7 +221,6 @@ export async function processDemoPayment(input: {
 
   const tranId = `DEMO-${input.wallet.toUpperCase()}-${crypto.randomInt(100000, 999999)}`;
 
-  // Save pickup contact updates
   await db
     .update(bookings)
     .set({
@@ -309,20 +283,16 @@ export async function processDemoPayment(input: {
     };
   }
 
-  // Late payment flow (APP_FLOW.md): attempt to re-hold slots if expired, otherwise queue refund
-  const [route] = await db
-    .select()
-    .from(routes)
-    .where(eq(routes.id, booking.routeId))
-    .limit(1);
-
+  const tripDurationMins = Math.max(
+    60,
+    Math.round((booking.endAt.getTime() - booking.startAt.getTime()) / 60000)
+  );
   const { slots } = buildSlotTimestamps(
     booking.startAt,
-    route?.durationMinutes ?? 180,
+    tripDurationMins,
     RENTAL_CONFIG.turnaroundBufferMinutes
   );
 
-  // If simulated late while slots are still held by this booking, simulate slot loss -> refund path
   if (input.outcome === "late") {
     const [updated] = await db.transaction(async (tx) => {
       await tx.delete(carSlots).where(eq(carSlots.bookingId, booking.id));
@@ -360,7 +330,6 @@ export async function processDemoPayment(input: {
     };
   }
 
-  // Natural late payment: try to re-acquire slots atomically
   try {
     const [updated] = await db.transaction(async (tx) => {
       await tx.delete(carSlots).where(eq(carSlots.bookingId, booking.id));
@@ -418,7 +387,7 @@ export async function processDemoPayment(input: {
       await tx.insert(refunds).values({
         paymentId: payment.id,
         amountPaisa: booking.pricePaisa,
-        reason: "Paid after hold expiry and car slot was already taken by another booking.",
+        reason: "Paid after hold expiry and car slot was already taken.",
         status: "requested",
       });
 
@@ -436,3 +405,25 @@ export async function processDemoPayment(input: {
     };
   }
 }
+
+export function formatBookingRouteLabel(params: {
+  fromName?: string | null;
+  toName?: string | null;
+  distanceKm?: number | null;
+  routeName?: { en: string; bn: string } | null;
+}): { en: string; bn: string } {
+  if (params.fromName && params.toName) {
+    const kmSuffix =
+      params.distanceKm && params.distanceKm > 0
+        ? ` (${params.distanceKm} km)`
+        : "";
+    const label = `${params.fromName} → ${params.toName}${kmSuffix}`;
+    return { en: label, bn: label };
+  }
+  if (params.routeName) {
+    return params.routeName;
+  }
+  return { en: "Custom Trip", bn: "কাস্টম ট্রিপ" };
+}
+
+export { routes };

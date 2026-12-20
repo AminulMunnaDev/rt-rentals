@@ -17,6 +17,7 @@ import { requireRole } from "@/server/auth/session";
 import { expireOverdueBookings } from "@/server/services/availability";
 import { buildSlotTimestamps } from "@/server/services/slots";
 import { RENTAL_CONFIG } from "@/server/lib/config";
+import { formatBookingRouteLabel } from "@/server/services/booking";
 import { sendDriverAssignedSms } from "@/server/services/sms";
 
 const adminBookingActionSchema = z.discriminatedUnion("action", [
@@ -64,7 +65,7 @@ export async function GET() {
       .from(bookings)
       .innerJoin(users, eq(bookings.userId, users.id))
       .innerJoin(cars, eq(bookings.carId, cars.id))
-      .innerJoin(routes, eq(bookings.routeId, routes.id))
+      .leftJoin(routes, eq(bookings.routeId, routes.id))
       .orderBy(desc(bookings.createdAt)),
     db
       .select({
@@ -84,7 +85,12 @@ export async function GET() {
       customerName: r.customerName,
       carName: r.carName,
       carPlate: r.carPlate,
-      routeName: r.routeName,
+      routeName: formatBookingRouteLabel({
+        fromName: r.booking.fromName,
+        toName: r.booking.toName,
+        distanceKm: r.booking.distanceKm,
+        routeName: r.routeName,
+      }),
     })),
     refunds: refundRows.map((r) => ({
       ...r.refund,
@@ -138,15 +144,14 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Driver not active" }, { status: 400 });
     }
 
-    const [route] = await db
-      .select()
-      .from(routes)
-      .where(eq(routes.id, booking.routeId))
-      .limit(1);
+    const durationMinutes = Math.max(
+      60,
+      Math.round((booking.endAt.getTime() - booking.startAt.getTime()) / 60000)
+    );
 
     const { slots } = buildSlotTimestamps(
       booking.startAt,
-      route?.durationMinutes ?? 180,
+      durationMinutes,
       RENTAL_CONFIG.turnaroundBufferMinutes
     );
 

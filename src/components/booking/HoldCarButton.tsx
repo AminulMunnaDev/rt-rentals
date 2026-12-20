@@ -4,13 +4,14 @@ import * as React from "react";
 import { AlertCircle, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "@/i18n/navigation";
-import type { RentalMode } from "@/lib/demo-catalog";
 import { Button } from "@/components/ui/Button";
 
 interface HoldCarButtonProps {
   carSlug: string;
-  routeSlug: string;
-  mode: RentalMode;
+  fromName: string;
+  toName: string;
+  distanceKm: number;
+  durationMinutes: number;
   date: string;
   time: string;
   label: string;
@@ -20,8 +21,10 @@ interface HoldCarButtonProps {
 
 export function HoldCarButton({
   carSlug,
-  routeSlug,
-  mode,
+  fromName,
+  toName,
+  distanceKm,
+  durationMinutes,
   date,
   time,
   label,
@@ -41,8 +44,10 @@ export function HoldCarButton({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           carId: carSlug,
-          routeId: routeSlug,
-          mode,
+          fromName,
+          toName,
+          distanceKm,
+          durationMinutes,
           date,
           time,
         }),
@@ -50,7 +55,7 @@ export function HoldCarButton({
 
       if (res.status === 401) {
         toast.info("Sign in with your phone OTP to hold this car.");
-        const returnPath = `/cars/${carSlug}?route=${encodeURIComponent(routeSlug)}&mode=${mode}&date=${date}&time=${time}`;
+        const returnPath = `/cars/${carSlug}?from=${encodeURIComponent(fromName)}&to=${encodeURIComponent(toName)}&km=${distanceKm}&mins=${durationMinutes}&date=${date}&time=${time}`;
         router.push(`/login?next=${encodeURIComponent(returnPath)}`);
         return;
       }

@@ -16,6 +16,7 @@ import {
 } from "@/server/db/schema";
 import { getDb } from "@/server/lib/db";
 import { expireOverdueBookings } from "@/server/services/availability";
+import { formatBookingRouteLabel } from "@/server/services/booking";
 import { getLiveAdminAnalytics } from "@/server/services/analytics-db";
 import { AdminConsole } from "@/components/admin/AdminConsole";
 
@@ -66,7 +67,7 @@ export default async function AdminPage({
       .from(bookings)
       .innerJoin(users, eq(bookings.userId, users.id))
       .innerJoin(cars, eq(bookings.carId, cars.id))
-      .innerJoin(routes, eq(bookings.routeId, routes.id))
+      .leftJoin(routes, eq(bookings.routeId, routes.id))
       .orderBy(desc(bookings.createdAt)),
     db
       .select({
@@ -112,6 +113,8 @@ export default async function AdminPage({
         plate: c.plate,
         seats: c.seats,
         modes: c.modes,
+        perKmPaisa: c.perKmPaisa,
+        minFarePaisa: c.minFarePaisa,
         images: c.images,
         active: c.active,
       }))}
@@ -151,7 +154,12 @@ export default async function AdminPage({
         customerName: r.customerName,
         carName: r.carName,
         carPlate: r.carPlate,
-        routeName: r.routeName,
+        routeName: formatBookingRouteLabel({
+          fromName: r.booking.fromName,
+          toName: r.booking.toName,
+          distanceKm: r.booking.distanceKm,
+          routeName: r.routeName,
+        }),
       }))}
       initialRefunds={allRefunds.map((r) => ({
         id: r.refund.id,

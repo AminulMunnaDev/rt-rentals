@@ -132,7 +132,9 @@ const SEED_CARS = [
     transmission: { en: "Automatic", bn: "অটোমেটিক" },
     fuelType: { en: "Octane / Hybrid", bn: "অকটেন / হাইব্রিড" },
     images: ["/images/car-sedan.jpg"],
-    modes: ["with_driver", "self_drive"],
+    modes: ["with_driver"],
+    perKmPaisa: 2800,
+    minFarePaisa: 120000,
     accentBadge: { en: "Best Value", bn: "সেরা ভ্যালু" },
   },
   {
@@ -146,8 +148,10 @@ const SEED_CARS = [
     transmission: { en: "Automatic", bn: "অটোমেটিক" },
     fuelType: { en: "Hybrid", bn: "হাইব্রিড" },
     images: ["/images/car-crossover.jpg"],
-    modes: ["with_driver", "self_drive"],
-    accentBadge: { en: "Self-Drive Favorite", bn: "সেলফ-ড্রাইভ পছন্দের" },
+    modes: ["with_driver"],
+    perKmPaisa: 3400,
+    minFarePaisa: 150000,
+    accentBadge: { en: "Comfort Ride", bn: "আরামদায়ক যাত্রা" },
   },
   {
     slug: "toyota-noah-si",
@@ -161,6 +165,8 @@ const SEED_CARS = [
     fuelType: { en: "Octane / Hybrid", bn: "অকটেন / হাইব্রিড" },
     images: ["/images/car-mpv.jpg"],
     modes: ["with_driver"],
+    perKmPaisa: 3800,
+    minFarePaisa: 180000,
     accentBadge: { en: "Family Choice", bn: "পরিবারের পছন্দ" },
   },
   {
@@ -174,7 +180,9 @@ const SEED_CARS = [
     transmission: { en: "Automatic", bn: "অটোমেটিক" },
     fuelType: { en: "Octane", bn: "অকটেন" },
     images: ["/images/car-suv.jpg"],
-    modes: ["with_driver", "self_drive"],
+    modes: ["with_driver"],
+    perKmPaisa: 5200,
+    minFarePaisa: 250000,
     accentBadge: { en: "VIP Comfort", bn: "ভিআইপি কমফোর্ট" },
   },
 ];
@@ -200,9 +208,12 @@ async function main() {
 
     for (const car of SEED_CARS) {
       await client.query(
-        `INSERT INTO cars (slug, name, type, type_label, plate, seats, luggage, transmission, fuel_type, images, modes, accent_badge, active)
-         VALUES ($1, $2::jsonb, $3::car_type, $4::jsonb, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb, $11::text[], $12::jsonb, true)
-         ON CONFLICT (slug) DO NOTHING`,
+        `INSERT INTO cars (slug, name, type, type_label, plate, seats, luggage, transmission, fuel_type, images, modes, per_km_paisa, min_fare_paisa, accent_badge, active)
+         VALUES ($1, $2::jsonb, $3::car_type, $4::jsonb, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb, $11::text[], $12, $13, $14::jsonb, true)
+         ON CONFLICT (slug) DO UPDATE SET
+           modes = EXCLUDED.modes,
+           per_km_paisa = EXCLUDED.per_km_paisa,
+           min_fare_paisa = EXCLUDED.min_fare_paisa`,
         [
           car.slug,
           JSON.stringify(car.name),
@@ -215,6 +226,8 @@ async function main() {
           JSON.stringify(car.fuelType),
           JSON.stringify(car.images),
           car.modes,
+          car.perKmPaisa,
+          car.minFarePaisa,
           JSON.stringify(car.accentBadge),
         ]
       );

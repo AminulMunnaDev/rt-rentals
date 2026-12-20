@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { bookings, cars, drivers, refunds, routes } from "@/server/db/schema";
 import { getDb } from "@/server/lib/db";
 import { expireOverdueBookings } from "@/server/services/availability";
+import { formatBookingRouteLabel } from "@/server/services/booking";
 import { buildAnalyticsSnapshot, type AnalyticsSnapshot } from "./analytics";
 
 export async function getLiveAdminAnalytics(): Promise<AnalyticsSnapshot> {
@@ -15,12 +16,15 @@ export async function getLiveAdminAnalytics(): Promise<AnalyticsSnapshot> {
         mode: bookings.mode,
         pricePaisa: bookings.pricePaisa,
         startAt: bookings.startAt,
+        fromName: bookings.fromName,
+        toName: bookings.toName,
+        distanceKm: bookings.distanceKm,
         carType: cars.type,
         routeName: routes.name,
       })
       .from(bookings)
       .innerJoin(cars, eq(bookings.carId, cars.id))
-      .innerJoin(routes, eq(bookings.routeId, routes.id)),
+      .leftJoin(routes, eq(bookings.routeId, routes.id)),
     db.select({ active: cars.active }).from(cars),
     db.select({ active: drivers.active }).from(drivers),
     db
@@ -39,7 +43,12 @@ export async function getLiveAdminAnalytics(): Promise<AnalyticsSnapshot> {
       pricePaisa: b.pricePaisa,
       startAt: b.startAt,
       carType: b.carType,
-      routeNameEn: b.routeName.en,
+      routeNameEn: formatBookingRouteLabel({
+        fromName: b.fromName,
+        toName: b.toName,
+        distanceKm: b.distanceKm,
+        routeName: b.routeName,
+      }).en,
     })),
     activeCars: carRows.filter((c) => c.active).length,
     totalCars: carRows.length,

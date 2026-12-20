@@ -1,34 +1,21 @@
-import {
-  ArrowRight,
-  CarFront,
-  CheckCircle2,
-  Clock,
-  Lock,
-  MapPin,
-  ShieldCheck,
-  Smartphone,
-} from "lucide-react";
+import { ArrowRight, CarFront, MapPin, ShieldCheck, UserCheck } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
-import { getLocalized, type CarType } from "@/lib/demo-catalog";
+import { getLocalized } from "@/lib/demo-catalog";
+import { getPublicCatalog } from "@/server/services/catalog";
 import {
-  getPublicCatalog,
-  resolveLowestRoutePricePaisa,
-  resolvePricePaisa,
-} from "@/server/services/catalog";
-import { formatPaisa, toLocaleDigits } from "@/lib/format";
-import { TripSearchForm } from "@/components/search/TripSearchForm";
+  DEFAULT_DEPARTURE,
+  DEFAULT_DESTINATION,
+  estimateDurationMinutes,
+  estimateRoadDistanceKm,
+  findPresetPlaceByName,
+  type GeoPoint,
+} from "@/lib/bangladesh-places";
+import { getTomorrowDateIso } from "@/lib/dates";
+import { RouteMapPlanner } from "@/components/search/RouteMapPlanner";
 import { CarCard } from "@/components/cars/CarCard";
-import { HeroShowroomCard } from "@/components/automotive/HeroShowroomCard";
-import {
-  CarSilhouette,
-  RoadDivider,
-  RouteRoadTrack,
-} from "@/components/automotive/CarMotifs";
-import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
-import { SectionHeading } from "@/components/ui/SectionHeading";
 import { buttonClasses } from "@/components/ui/Button";
 import {
   HeroEntrance,
@@ -40,466 +27,216 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{
+    car?: string;
+    from?: string;
+    fromLat?: string;
+    fromLng?: string;
+    to?: string;
+    toLat?: string;
+    toLng?: string;
+    km?: string;
+    mins?: string;
+    date?: string;
+    time?: string;
+  }>;
 }) {
   const { locale } = await params;
+  const query = await searchParams;
   const appLocale = locale as AppLocale;
   setRequestLocale(appLocale);
 
-  const [tHero, tRoutes, tFleet, tHow, catalog] = await Promise.all([
-    getTranslations("hero"),
-    getTranslations("routes"),
+  const [tFleet, catalog] = await Promise.all([
     getTranslations("fleet"),
-    getTranslations("howItWorks"),
     getPublicCatalog(),
   ]);
 
-  const popularRoutes = catalog.routes.filter((r) => r.popular).slice(0, 4);
-  const featuredRoute =
-    catalog.routes.find((r) => r.slug === "dhaka-city-day") ?? catalog.routes[0];
+  const fromPreset = findPresetPlaceByName(query.from);
+  const toPreset = findPresetPlaceByName(query.to);
 
-  const showroomCars = catalog.cars.slice(0, 4).map((car) => ({
-    id: car.id,
-    slug: car.slug,
-    name: car.name,
-    type: car.type,
-    typeLabel: car.typeLabel,
-    plate: car.plate,
-    seats: car.seats,
-    luggage: car.luggage,
-    transmission: car.transmission,
-    image: car.image,
-    selfDrive: car.modes.includes("self_drive"),
-    pricePaisa: featuredRoute
-      ? resolvePricePaisa(
-          catalog.prices,
-          featuredRoute.id,
-          car.type,
-          "with_driver"
-        )
-      : 450000,
-  }));
+  const departure: GeoPoint = {
+    name: query.from || fromPreset?.name || DEFAULT_DEPARTURE.name,
+    lat: Number(query.fromLat) || fromPreset?.lat || DEFAULT_DEPARTURE.lat,
+    lng: Number(query.fromLng) || fromPreset?.lng || DEFAULT_DEPARTURE.lng,
+  };
 
-  const carClasses: {
-    type: CarType;
-    en: string;
-    bn: string;
-    seatsLabel: string;
-    image: string;
-  }[] = [
-    {
-      type: "sedan",
-      en: "Executive Sedan",
-      bn: "এক্সিকিউটিভ সেডান",
-      seatsLabel: "4",
-      image: "/images/car-sedan.jpg",
-    },
-    {
-      type: "crossover",
-      en: "Urban Crossover",
-      bn: "আরবান ক্রসওভার",
-      seatsLabel: "5",
-      image: "/images/car-crossover.jpg",
-    },
-    {
-      type: "mpv",
-      en: "7-Seater MPV",
-      bn: "৭ সিট ফ্যামিলি এমপিভি",
-      seatsLabel: "7",
-      image: "/images/car-mpv.jpg",
-    },
-    {
-      type: "suv",
-      en: "VIP Executive SUV",
-      bn: "ভিআইপি এসইউভি",
-      seatsLabel: "5",
-      image: "/images/car-suv.jpg",
-    },
-  ];
+  const destination: GeoPoint = {
+    name: query.to || toPreset?.name || DEFAULT_DESTINATION.name,
+    lat: Number(query.toLat) || toPreset?.lat || DEFAULT_DESTINATION.lat,
+    lng: Number(query.toLng) || toPreset?.lng || DEFAULT_DESTINATION.lng,
+  };
+
+  const initialKm =
+    Number(query.km) > 0
+      ? Math.round(Number(query.km))
+      : estimateRoadDistanceKm(
+          departure.lat,
+          departure.lng,
+          destination.lat,
+          destination.lng
+        );
+
+  const initialMins =
+    Number(query.mins) > 0
+      ? Math.round(Number(query.mins))
+      : estimateDurationMinutes(initialKm);
+
+  const initialDate = query.date ?? getTomorrowDateIso();
+  const initialTime = query.time ?? "09:00";
+
+  const matchedCar = query.car
+    ? catalog.cars.find((c) => c.slug === query.car || c.id === query.car)
+    : undefined;
+  const initialSelectedCar = matchedCar
+    ? {
+        slug: matchedCar.slug,
+        name: getLocalized(matchedCar.name, appLocale),
+        perKmPaisa: matchedCar.perKmPaisa,
+        minFarePaisa: matchedCar.minFarePaisa,
+      }
+    : null;
 
   return (
-    <div className="overflow-x-clip">
-      {/* Automotive Showroom Hero */}
-      <section className="relative border-b border-border-warm/80 bg-gradient-to-b from-surface-warm/90 via-canvas/95 to-canvas">
-        {/* Subtle curved highway backdrop SVG */}
-        <svg
-          viewBox="0 0 1200 420"
-          fill="none"
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-full w-full opacity-50"
-        >
-          <path
-            d="M-40 360 C 260 320, 480 90, 1260 60"
-            stroke="#E9E0D2"
-            strokeWidth="44"
-            strokeLinecap="round"
-          />
-          <path
-            d="M-40 360 C 260 320, 480 90, 1260 60"
-            stroke="#FFC532"
-            strokeWidth="3"
-            strokeDasharray="16 14"
-            strokeOpacity="0.85"
-          />
-        </svg>
+    <div>
+      {/* Clean Minimal Hero + Full Interactive Departure -> Destination Map */}
+      <section className="border-b border-border-warm bg-surface">
+        <HeroEntrance className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+          <div className="mx-auto max-w-3xl text-center">
+            <p
+              data-hero-animate
+              className="mb-3 inline-flex items-center gap-2 rounded-full bg-primary-soft px-3.5 py-1 text-xs font-bold text-primary"
+            >
+              <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {appLocale === "bn"
+                  ? "শুধুমাত্র ড্রাইভারসহ গাড়ি ভাড়া • কিলোমিটার ভিত্তিক ভাড়া"
+                  : "Chauffeur-Driven Car Rentals • Per-KM Pricing (Excl. Tolls)"}
+              </span>
+            </p>
 
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-20 h-80 w-80 rounded-full bg-accent/25 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-24 top-32 h-72 w-72 rounded-full bg-primary/15 blur-3xl"
-        />
+            <h1
+              data-hero-animate
+              className="text-balance text-3xl font-bold leading-[1.15] tracking-tight text-ink sm:text-5xl"
+            >
+              {appLocale === "bn"
+                ? "ম্যাপে রুট বেছে নিন, নিশ্চিত ভাড়ায় গাড়ি বুক করুন।"
+                : "Pin your route. Book a car with driver."}
+            </h1>
 
-        <HeroEntrance className="relative mx-auto max-w-6xl px-4 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-12">
-          <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
-            {/* Editorial Copy Column */}
-            <div className="lg:col-span-6">
-              <div data-hero-animate>
-                <Badge tone="accent" className="mb-4 px-3.5 py-1.5 text-xs sm:text-sm">
-                  <CarFront className="h-3.5 w-3.5" aria-hidden="true" />
-                  {tHero("eyebrow")}
-                </Badge>
-              </div>
-
-              <h1
-                data-hero-animate
-                className="text-balance text-3xl font-bold leading-[1.12] tracking-tight text-ink sm:text-5xl lg:text-[3.2rem]"
-              >
-                {tHero("title")}
-              </h1>
-
-              <p
-                data-hero-animate
-                className="mt-4 max-w-xl text-pretty text-base leading-relaxed text-ink-muted sm:text-lg"
-              >
-                {tHero("subtitle")}
-              </p>
-
-              {/* High-craft Automotive Trust Pillars */}
-              <div
-                data-hero-animate
-                className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-3"
-              >
-                <div className="flex items-center gap-2.5 rounded-2xl border border-border-warm/90 bg-surface/90 px-3.5 py-2.5 backdrop-blur-xs">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-                    <Clock className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <span className="text-xs font-bold leading-snug text-ink">
-                    {tHero("trust1")}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2.5 rounded-2xl border border-border-warm/90 bg-surface/90 px-3.5 py-2.5 backdrop-blur-xs">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-secondary-soft text-secondary">
-                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <span className="text-xs font-bold leading-snug text-ink">
-                    {tHero("trust2")}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2.5 rounded-2xl border border-border-warm/90 bg-surface/90 px-3.5 py-2.5 backdrop-blur-xs">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-ink">
-                    <Smartphone className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <span className="text-xs font-bold leading-snug text-ink">
-                    {tHero("trust3")}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Interactive 4-Car Live Showroom Column */}
-            <div data-hero-animate className="lg:col-span-6">
-              <HeroShowroomCard
-                cars={showroomCars}
-                locale={appLocale}
-                routeSlug={featuredRoute?.slug ?? "dhaka-city-day"}
-                availableLabel={tFleet("availableNow")}
-                fixedFareLabel={tFleet("fixedTripPrice")}
-              />
-            </div>
+            <p
+              data-hero-animate
+              className="mx-auto mt-3.5 max-w-xl text-pretty text-sm leading-relaxed text-ink-muted sm:text-base"
+            >
+              {appLocale === "bn"
+                ? "যাত্রা ও গন্তব্য সার্চ করুন অথবা ম্যাপে পিন করুন—দূরত্ব অনুযায়ী স্বচ্ছ ভাড়া দেখুন (হাইওয়ে টোল আলাদা)।"
+                : "Select or pin your departure and destination on the map—zoom or open full screen for exact spots—and see per-km fares instantly."}
+            </p>
           </div>
 
-          {/* Floating Glass Search Dock */}
-          <div data-hero-animate className="mt-8 lg:mt-10">
-            <TripSearchForm
-              routes={catalog.routes.map((r) => ({
-                slug: r.slug,
-                name: r.name,
-                tag: r.tag,
-              }))}
+          <div data-hero-animate className="mt-8 sm:mt-10">
+            <RouteMapPlanner
+              initialDeparture={departure}
+              initialDestination={destination}
+              initialDistanceKm={initialKm}
+              initialDurationMinutes={initialMins}
+              initialDate={initialDate}
+              initialTime={initialTime}
+              initialSelectedCar={initialSelectedCar}
             />
           </div>
         </HeroEntrance>
       </section>
 
-      {/* Choose Your Ride — Car Category Showcase Strip */}
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          {carClasses.map((cls) => {
-            const samplePrice = featuredRoute
-              ? resolvePricePaisa(
-                  catalog.prices,
-                  featuredRoute.id,
-                  cls.type,
-                  "with_driver"
-                )
-              : 450000;
+      {/* Clean Fleet Preview */}
+      <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
+        <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+              {appLocale === "bn" ? "আমাদের গাড়িসমূহ" : "Our Chauffeur Fleet"}
+            </h2>
+            <p className="mt-1.5 text-sm text-ink-muted sm:text-base">
+              {appLocale === "bn"
+                ? "প্রতিটি গাড়ির সাথে দক্ষ ড্রাইভার অন্তর্ভুক্ত। দূরত্ব অনুযায়ী ভাড়া (টোল ব্যতীত)।"
+                : "Every car comes with a verified driver. Pay per kilometer, tolls paid separately."}
+            </p>
+          </div>
 
-            return (
-              <Link
-                key={cls.type}
-                href={`/cars?route=${featuredRoute?.slug ?? "dhaka-city-day"}&mode=with_driver&type=${cls.type}`}
-                className="group block rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                <Card
-                  interactive
-                  className="flex items-center gap-3 p-3.5 sm:p-4"
-                >
-                  <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-2xl showroom-stage">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={cls.image}
-                      alt={appLocale === "bn" ? cls.bn : cls.en}
-                      width={160}
-                      height={100}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 text-primary">
-                      <CarSilhouette type={cls.type} className="h-3.5 w-7" />
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-ink-subtle">
-                        {tFleet("seats", {
-                          count: toLocaleDigits(cls.seatsLabel, appLocale),
-                        })}
-                      </span>
-                    </div>
-                    <p className="truncate text-sm font-bold text-ink group-hover:text-primary transition-colors">
-                      {appLocale === "bn" ? cls.bn : cls.en}
-                    </p>
-                    <p className="text-xs font-bold tabular-nums text-secondary">
-                      {tRoutes("from")} {formatPaisa(samplePrice, appLocale)}
-                    </p>
-                  </div>
-                </Card>
-              </Link>
-            );
-          })}
+          <Link
+            href="/cars"
+            className={buttonClasses({ variant: "outline", size: "sm" })}
+          >
+            <span>{tFleet("viewAll")}</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </div>
-      </section>
 
-      <RoadDivider label="Dhaka • Airport • Chattogram • Sylhet" />
-
-      {/* Popular Fixed-Price Highway Routes */}
-      <section
-        id="routes"
-        className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16"
-      >
-        <SectionHeading
-          eyebrow={tRoutes("eyebrow")}
-          eyebrowTone="primary"
-          title={tRoutes("title")}
-          subtitle={tRoutes("subtitle")}
-          className="mb-8"
-        />
-
-        <StaggerGrid className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {popularRoutes.map((route) => {
-            const lowestPrice = resolveLowestRoutePricePaisa(
-              catalog.prices,
-              route.id
-            );
-            const hours = Math.max(1, Math.round(route.durationMinutes / 60));
-
-            return (
-              <Link
-                key={route.id}
-                href={`/cars?route=${route.slug}&mode=with_driver`}
-                className="group block rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                <Card interactive className="flex h-full flex-col p-5">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <Badge tone="secondary">
-                      {getLocalized(route.tag, appLocale)}
-                    </Badge>
-                    <span className="text-xs font-semibold text-ink-muted">
-                      {tRoutes("durationHours", {
-                        hours: toLocaleDigits(hours, appLocale),
-                      })}
-                    </span>
-                  </div>
-
-                  <RouteRoadTrack className="mb-3.5" />
-
-                  <h3 className="text-base font-bold leading-snug text-ink transition-colors group-hover:text-primary">
-                    {getLocalized(route.name, appLocale)}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-                    {getLocalized(route.subtitle, appLocale)}
-                  </p>
-
-                  <div className="mt-auto flex items-end justify-between border-t border-border-warm pt-4">
-                    <div>
-                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
-                        {tRoutes("from")}
-                      </span>
-                      <span className="text-xl font-bold tabular-nums text-ink">
-                        {formatPaisa(lowestPrice, appLocale)}
-                      </span>
-                    </div>
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-surface-warm text-ink transition-all group-hover:translate-x-0.5 group-hover:bg-primary group-hover:text-white">
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                  </div>
-                </Card>
-              </Link>
-            );
-          })}
-        </StaggerGrid>
-      </section>
-
-      {/* Featured Fleet Showroom */}
-      <section className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
-        <SectionHeading
-          eyebrow={tFleet("eyebrow")}
-          eyebrowTone="secondary"
-          title={tFleet("title")}
-          subtitle={tFleet("subtitle")}
-          action={
-            <Link
-              href="/cars"
-              className={buttonClasses({ variant: "outline", size: "sm" })}
-            >
-              <span>{tFleet("viewAll")}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          }
-          className="mb-8"
-        />
-
-        <StaggerGrid className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <StaggerGrid className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {catalog.cars.slice(0, 4).map((car, idx) => (
             <CarCard
               key={car.id}
               car={car}
-              priority={idx < 2}
-              pricePaisa={
-                featuredRoute
-                  ? resolvePricePaisa(
-                      catalog.prices,
-                      featuredRoute.id,
-                      car.type,
-                      "with_driver"
-                    )
-                  : 450000
-              }
               locale={appLocale}
-              routeSlug={featuredRoute?.slug ?? "dhaka-city-day"}
-              mode="with_driver"
+              priority={idx < 2}
+              detailHref={`/cars/${car.slug}`}
             />
           ))}
         </StaggerGrid>
       </section>
 
-      <RoadDivider label="Book • Lock Slot • Drive" className="mt-10" />
-
-      {/* Editorial Bento: How It Works + Atomic Lock Highlight */}
-      <RevealSection className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-        <div className="grid gap-4 lg:grid-cols-12">
-          <div className="flex flex-col justify-between rounded-[2rem] border border-border-warm bg-surface-warm/85 p-6 sm:p-8 lg:col-span-8">
-            <SectionHeading
-              eyebrow={tHow("eyebrow")}
-              eyebrowTone="accent"
-              title={tHow("title")}
-              className="mb-6"
-            />
-
-            <div className="grid gap-3.5 sm:grid-cols-3">
-              {[
-                {
-                  icon: MapPin,
-                  tone: "bg-primary-soft text-primary",
-                  title: tHow("step1Title"),
-                  desc: tHow("step1Desc"),
-                },
-                {
-                  icon: ShieldCheck,
-                  tone: "bg-secondary-soft text-secondary",
-                  title: tHow("step2Title"),
-                  desc: tHow("step2Desc"),
-                },
-                {
-                  icon: CheckCircle2,
-                  tone: "bg-accent text-ink",
-                  title: tHow("step3Title"),
-                  desc: tHow("step3Desc"),
-                },
-              ].map((step) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={step.title} className="p-4 sm:p-5">
-                    <span
-                      className={`mb-3.5 inline-flex h-10 w-10 items-center justify-center rounded-2xl ${step.tone}`}
-                    >
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <h3 className="text-sm font-bold text-ink sm:text-base">
-                      {step.title}
-                    </h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-ink-muted sm:text-sm">
-                      {step.desc}
-                    </p>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* High-Contrast Dark Asphalt Trust Bento Tile */}
-          <div className="relative flex flex-col justify-between overflow-hidden rounded-[2rem] bg-ink p-6 text-white shadow-[0_24px_56px_-22px_rgba(27,31,42,0.5)] sm:p-8 lg:col-span-4">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-primary/30 blur-3xl"
-            />
-            <div className="relative">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-accent">
-                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                Zero Double-Booking
-              </span>
-              <h3 className="mt-4 text-xl font-bold leading-snug tracking-tight sm:text-2xl">
-                15-minute atomic slot lock while you pay.
-              </h3>
-              <p className="mt-2.5 text-sm leading-relaxed text-white/75">
-                Every car reservation locks 30-minute slots plus a 60-minute turnaround buffer in PostgreSQL so your booked car is guaranteed at pickup.
-              </p>
-            </div>
-
-            <div className="relative mt-6 space-y-3 border-t border-white/10 pt-5">
-              <div className="highway-strip mb-3 h-[2px] w-full opacity-60" />
-              <div className="flex flex-wrap gap-2 text-xs font-bold">
-                <span className="rounded-full bg-[#E2136E]/20 px-3 py-1 text-[#FF8DC2]">
-                  bKash
+      {/* Minimal 3-Step Summary */}
+      <RevealSection className="mx-auto max-w-6xl px-5 pb-16 sm:px-8 sm:pb-20">
+        <div className="grid gap-5 md:grid-cols-3">
+          {[
+            {
+              icon: MapPin,
+              title:
+                appLocale === "bn"
+                  ? "১. ম্যাপে রুট চিহ্নিত করুন"
+                  : "1. Pick or Pin Route",
+              desc:
+                appLocale === "bn"
+                  ? "রুট সার্চ করুন অথবা ম্যাপে পিন করে পিকআপ ও গন্তব্য ঠিক করুন।"
+                  : "Search any town in Bangladesh or drop a pin directly on the map to fetch the exact road distance.",
+            },
+            {
+              icon: CarFront,
+              title:
+                appLocale === "bn"
+                  ? "২. কিলোমিটার অনুযায়ী ভাড়া"
+                  : "2. Per-KM Transparent Fare",
+              desc:
+                appLocale === "bn"
+                  ? "দূরত্ব × প্রতি কিমি হারে স্পষ্ট ভাড়া দেখুন (হাইওয়ে টোল আলাদা)।"
+                  : "Instant fare calculated by road distance × per-km rate. Highway & bridge tolls are excluded.",
+            },
+            {
+              icon: ShieldCheck,
+              title:
+                appLocale === "bn"
+                  ? "৩. ড্রাইভারসহ নিশ্চিত বুকিং"
+                  : "3. Verified Driver Assigned",
+              desc:
+                appLocale === "bn"
+                  ? "১৫ মিনিটের স্লট লকসহ অনলাইনে বুকিং নিশ্চিত করুন।"
+                  : "Lock your car for 15 minutes during checkout—no double bookings, verified chauffeur every trip.",
+            },
+          ].map((step) => {
+            const Icon = step.icon;
+            return (
+              <Card key={step.title} className="p-6 sm:p-7">
+                <span className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <span className="rounded-full bg-[#F6921E]/20 px-3 py-1 text-[#FFC47A]">
-                  Nagad
-                </span>
-                <span className="rounded-full bg-[#8C3494]/30 px-3 py-1 text-[#E5A9EC]">
-                  Rocket
-                </span>
-              </div>
-              <Link
-                href="/checkout/demo-bk-1042"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-accent hover:underline"
-              >
-                <span>Try interactive wallet checkout</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
+                <h3 className="text-base font-bold text-ink">{step.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                  {step.desc}
+                </p>
+              </Card>
+            );
+          })}
         </div>
       </RevealSection>
     </div>

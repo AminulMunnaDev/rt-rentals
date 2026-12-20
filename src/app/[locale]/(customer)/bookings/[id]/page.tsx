@@ -24,6 +24,7 @@ import {
 import { getDb } from "@/server/lib/db";
 import { getCurrentUser } from "@/server/auth/session";
 import { expireOverdueBookings } from "@/server/services/availability";
+import { formatBookingRouteLabel } from "@/server/services/booking";
 import { getLocalized } from "@/lib/demo-catalog";
 import { formatPaisa } from "@/lib/format";
 import { Badge } from "@/components/ui/Badge";
@@ -73,13 +74,20 @@ export default async function BookingDetailPage({
     })
     .from(bookings)
     .innerJoin(cars, eq(bookings.carId, cars.id))
-    .innerJoin(routes, eq(bookings.routeId, routes.id))
+    .leftJoin(routes, eq(bookings.routeId, routes.id))
     .where(whereClause)
     .limit(1);
 
   if (!row) {
     notFound();
   }
+
+  const routeLabel = formatBookingRouteLabel({
+    fromName: row.booking.fromName,
+    toName: row.booking.toName,
+    distanceKm: row.booking.distanceKm,
+    routeName: row.routeName,
+  });
 
   const [driverRow, latestPayments, t, tSearch] = await Promise.all([
     row.booking.driverId
@@ -175,7 +183,7 @@ export default async function BookingDetailPage({
               {getLocalized(row.carName, appLocale)}
             </h1>
             <p className="mt-1 text-sm text-ink-muted">
-              {getLocalized(row.routeName, appLocale)}
+              {getLocalized(routeLabel, appLocale)}
             </p>
           </div>
 

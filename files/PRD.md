@@ -1,7 +1,7 @@
 # Product Requirements: Car Rental Website
 
 ## Goal
-Customers book a car for a fixed-price trip and pay online. The owner and team manage everything.
+Customers select or pin a departure and destination on an interactive map, see exact distance-based per-km fares (without tolls), book a chauffeur-driven car, and pay online. The owner and team manage everything.
 
 ## Users
 - **Customer:** searches, books, pays, tracks bookings.
@@ -10,31 +10,30 @@ Customers book a car for a fixed-price trip and pay online. The owner and team m
 
 ## In scope (v1)
 - Cars only, listed by the owner's team
-- Self-drive and with-driver rentals
-- Per-trip or per-route pricing
-- Mobile wallet payments (bKash, Nagad etc.)
+- **Chauffeur-driven (with-driver) rentals only** — no self-drive option
+- Interactive Departure → Destination map (Leaflet + OpenStreetMap) with both place search/select and click/drag map pinning + reverse geocoding
+- Distance-based per-km pricing (`distanceKm × perKmRate`, floored at minimum fare), **excluding highway & bridge tolls**
+- Mobile wallet payments (bKash, Nagad, Rocket)
 - English and Bangla
-- Bright, colorful, mobile-first design
+- Clean, minimal, mobile-first design with generous spacing
 
 ## Out of scope (v1)
-Third-party car owners, other rental types, cards, cash, live GPS tracking, mobile app.
+Self-drive rentals, third-party car owners, other rental types, cards, cash, live GPS tracking, mobile app.
 
 ## Requirements
-1. Search by route, date, time and rental mode. Show only available cars.
-2. Show the full price and what it includes before payment.
+1. Search or pin departure and destination on the interactive map (with reverse-geocoded place names), pick date and time, and show only available chauffeur-driven cars.
+2. Calculate transparent per-km pricing (`distanceKm × perKmRate`, floored at minimum fare) and clearly state that highway/bridge tolls are excluded.
 3. Verify phone by OTP.
-4. Self-drive needs NID and driving licence, approved by staff before pickup.
-5. Hold a car for 15 minutes during payment.
-6. Confirm only after server-side payment verification, then send SMS.
-7. Customers can request cancellation; admin approves refunds.
-8. Admin can manage cars, routes, prices, drivers and bookings.
+4. Hold a car for 15 minutes during payment.
+5. Confirm only after server-side payment verification, then send SMS.
+6. Customers can request cancellation; admin approves refunds.
+7. Admin can manage cars (including `৳/km` rates and minimum fares), drivers, bookings, staff accounts, and business analytics charts.
 
 ## Success measures
-No double bookings, every payment matched to a booking, booking possible in under 3 minutes (excluding document upload).
+No double bookings, every payment matched to a booking, booking possible in under 3 minutes.
 
 ## Decide before building
-- Trip limits: hours, distance, waiting and overtime charges
-- Fuel and toll responsibility
-- Cancellation and refund rules, including rejected documents
+- Trip waiting and overtime charges
+- Highway/bridge toll payment handling (currently excluded from per-km fare, paid by receipt)
+- Cancellation and refund rules
 - Full payment or advance only (these files assume full payment)
-- Security deposit for self-drive

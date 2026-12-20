@@ -1,8 +1,8 @@
 {
   "brand": {
     "name": "RT Rentals",
-    "tagline": "Fixed-price trips across Bangladesh",
-    "badge": "Transparent Fixed Fares"
+    "tagline": "Chauffeur-driven car rentals across Bangladesh",
+    "badge": "Per-KM Transparent Fares"
   },
   "nav": {
     "home": "Home",
@@ -19,9 +19,9 @@
     "switchLanguage": "বাংলা"
   },
   "hero": {
-    "eyebrow": "Zero hidden fees • Instant online booking",
-    "title": "Book a reliable car at a clear, fixed price.",
-    "subtitle": "Choose with-driver or self-drive for airport drops, intercity trips, and day packages. Lock your car for 15 minutes and pay smoothly with bKash or Nagad.",
+    "eyebrow": "Chauffeur-driven only • Clear per-km fare",
+    "title": "Pick your route on the map. Book a car with driver.",
+    "subtitle": "Search or pin departure and destination across Bangladesh to see exact road distance and per-km fare before booking. Highway tolls excluded.",
     "trust1": "15-min slot lock during payment",
     "trust2": "Verified fleet & trained drivers",
     "trust3": "Instant SMS confirmation"
@@ -30,13 +30,13 @@
     "title": "Plan your trip",
     "modeLabel": "Rental mode",
     "withDriver": "With Driver",
-    "selfDrive": "Self-Drive",
+    "selfDrive": "With Driver",
     "routeLabel": "Route / Trip package",
     "routePlaceholder": "Choose a route",
     "dateLabel": "Pickup date",
     "timeLabel": "Pickup time",
     "cta": "Show Available Cars",
-    "selfDriveNote": "Self-drive requires NID & valid driving licence approval before pickup."
+    "selfDriveNote": "Every trip includes a verified professional chauffeur."
   },
   "routes": {
     "eyebrow": "Popular fixed-price trips",
@@ -55,7 +55,7 @@
     "fixedTripPrice": "Fixed trip price",
     "viewDetails": "Details & Book",
     "availableNow": "Available",
-    "selfDriveReady": "Self-drive eligible",
+    "selfDriveReady": "Chauffeur included",
     "driverIncluded": "Driver included"
   },
   "howItWorks": {
@@ -64,7 +64,7 @@
     "step1Title": "1. Pick route & car",
     "step1Desc": "Compare available cars with full upfront trip prices and inclusions.",
     "step2Title": "2. Verify & lock slot",
-    "step2Desc": "Sign in with phone OTP. Self-drive riders upload NID & licence once.",
+    "step2Desc": "Sign in with phone OTP and lock your car for 15 minutes during checkout.",
     "step3Title": "3. Pay & ride",
     "step3Desc": "Complete payment via bKash or Nagad within 15 minutes and get instant SMS confirmation."
   },
@@ -93,7 +93,7 @@
     "rules": {
       "fuel": "Fuel and highway tolls are paid as per actual usage unless marked included.",
       "buffer": "A 60-minute turnaround buffer protects every booking against delays.",
-      "docs": "Self-drive bookings require staff approval of NID and driving licence before handover."
+      "docs": "All vehicles are strictly chauffeur-driven by our verified drivers."
     },
     "totalPrice": "Total fixed fare",
     "proceedCheckout": "Hold Car & Pay",
@@ -152,13 +152,13 @@
       "fuelTitle": "2. Fuel & tolls",
       "fuelBody": "Unless explicitly marked as fuel-included on a route package, fuel and expressway/bridge tolls are paid by the customer based on actual receipts.",
       "cancelTitle": "3. Cancellation & refunds",
-      "cancelBody": "Customers can request cancellation from their booking details page. Cancellations made 24+ hours before pickup qualify for a full refund after admin review. If self-drive documents are rejected and not re-uploaded in time, the booking can be cancelled for a refund.",
-      "selfDriveTitle": "4. Self-drive verification & deposit",
-      "selfDriveBody": "Self-drive renters must upload a valid Bangladesh NID and driving licence. Staff review and approve documents before handover. Any refundable security deposit policy will be displayed clearly before payment."
+      "cancelBody": "Customers can request cancellation from their booking details page. Cancellations made 24+ hours before pickup qualify for a full refund after admin review.",
+      "selfDriveTitle": "4. Chauffeur-driven policy",
+      "selfDriveBody": "All RT Rentals vehicles are strictly chauffeur-driven. No customer driving licence or security deposit is required."
     }
   },
   "footer": {
-    "description": "Modern fixed-price car rentals in Bangladesh. Transparent fares, inspected vehicles, and mobile wallet payments.",
+    "description": "Chauffeur-driven car rentals across Bangladesh with transparent per-km pricing and mobile wallet checkout.",
     "quickLinks": "Explore",
     "support": "Operations Desk",
     "hours": "Daily, 6:00 AM – 11:30 PM (BST)",
@@ -188,8 +188,8 @@
     "subtitle": "How RT Rentals collects, protects, and limits access to customer information.",
     "s1Title": "1. Phone number & OTP authentication",
     "s1Body": "We use your Bangladesh mobile number solely to verify login via one-time passwords (OTP), confirm trips via SMS, and coordinate pickups with your assigned driver.",
-    "s2Title": "2. Private storage for NID & driving licence",
-    "s2Body": "Self-drive identity documents are stored in private, non-public storage and can only be viewed by authenticated operations staff for verification before car handover.",
+    "s2Title": "2. Private trip & contact data",
+    "s2Body": "Pickup addresses and booking records are stored privately and accessed only by operations staff and your assigned driver.",
     "s3Title": "3. Payment data security",
     "s3Body": "We never store your bKash, Nagad, or Rocket PINs. Only server-verified transaction references and payment status are stored alongside your booking.",
     "s4Title": "4. Support & deletion requests",
@@ -198,22 +198,22 @@
   "refundPage": {
     "eyebrow": "Cancellations & Refunds",
     "title": "Fair, transparent refund rules",
-    "subtitle": "Clear rules for cancellations, expired payment holds, and self-drive document rejections.",
+    "subtitle": "Clear rules for cancellations and expired payment holds.",
     "s1Title": "1. Cancelling 24+ hours before pickup",
     "s1Body": "Customers can request cancellation directly from My Bookings. Confirmed trips cancelled 24 or more hours before scheduled pickup qualify for a full refund upon admin approval.",
     "s2Title": "2. Unpaid 15-minute slot holds",
     "s2Body": "If a payment is not completed within 15 minutes, the slot hold expires automatically at zero charge.",
     "s3Title": "3. Late payment after hold expiry",
     "s3Body": "If a mobile wallet payment clears after your hold expired, our server first tries to re-lock the same car slot. If another customer already booked it, a full refund request is automatically queued for admin approval.",
-    "s4Title": "4. Rejected self-drive documents",
-    "s4Body": "If your uploaded NID or driving licence is rejected, you can re-upload a clear copy before pickup or request a full cancellation and refund."
+    "s4Title": "4. Toll receipts",
+    "s4Body": "Highway, expressway, and bridge tolls are excluded from the per-km fare and paid as per actual receipts during the trip."
   },
   "bookingsPage": {
-    "title": "My Bookings & Documents",
-    "subtitle": "Track active holds, confirmed trips, driver details, and self-drive verification.",
+    "title": "My Bookings",
+    "subtitle": "Track active holds, confirmed trips, and assigned chauffeur details.",
     "emptyTitle": "No bookings yet",
-    "emptyDesc": "Pick a fixed-price route and car to book your trip in under 3 minutes.",
-    "browseCars": "Browse Available Cars",
+    "emptyDesc": "Pick your departure and destination on the map to book a chauffeur-driven car.",
+    "browseCars": "Search & Map",
     "viewDetails": "Details",
     "payNow": "Pay Now",
     "requestCancel": "Request Cancel",
@@ -222,7 +222,7 @@
     "cancelRequested": "Cancellation & refund request sent for admin review.",
     "cancelError": "Could not cancel this booking right now.",
     "backToBookings": "Back to My Bookings",
-    "totalFare": "Fixed Trip Fare",
+    "totalFare": "Estimated Trip Fare (Excl. Tolls)",
     "stepHeld": "1. Slot Held",
     "stepConfirmed": "2. Confirmed",
     "stepOngoing": "3. On Trip",
@@ -241,7 +241,7 @@
     "refundStatus": "Refund Status"
   },
   "docs": {
-    "title": "Self-Drive Verification Documents",
+    "title": "Verification Documents",
     "subtitle": "Upload your Bangladesh NID and valid Driving Licence (JPG, PNG, WEBP, or PDF up to 5 MB). Stored privately for staff review only.",
     "nid": "National ID (NID)",
     "licence": "Driving Licence",

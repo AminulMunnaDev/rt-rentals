@@ -37,6 +37,8 @@ export interface CatalogCar {
   image: string;
   images: string[];
   modes: RentalMode[];
+  perKmPaisa: number;
+  minFarePaisa: number;
   accentBadge: LocalizedText | null;
   active: boolean;
 }
@@ -55,6 +57,16 @@ export interface CatalogSnapshot {
   source: "postgres" | "fallback";
 }
 
+const DEFAULT_RATE_BY_TYPE: Record<
+  CarType,
+  { perKmPaisa: number; minFarePaisa: number }
+> = {
+  sedan: { perKmPaisa: 2800, minFarePaisa: 120000 },
+  crossover: { perKmPaisa: 3400, minFarePaisa: 150000 },
+  mpv: { perKmPaisa: 3800, minFarePaisa: 180000 },
+  suv: { perKmPaisa: 5200, minFarePaisa: 250000 },
+};
+
 function getFallbackSnapshot(): CatalogSnapshot {
   const fallbackRoutes: CatalogRoute[] = DEMO_ROUTES.map((r) => ({
     ...r,
@@ -66,20 +78,21 @@ function getFallbackSnapshot(): CatalogSnapshot {
     ...c,
     slug: c.id,
     images: [c.image],
+    modes: ["with_driver"],
+    perKmPaisa: DEFAULT_RATE_BY_TYPE[c.type].perKmPaisa,
+    minFarePaisa: DEFAULT_RATE_BY_TYPE[c.type].minFarePaisa,
     accentBadge: c.accentBadge ?? null,
     active: true,
   }));
   const fallbackPrices: PriceEntry[] = [];
   for (const r of DEMO_ROUTES) {
     for (const carType of ["sedan", "crossover", "mpv", "suv"] as CarType[]) {
-      for (const mode of ["with_driver", "self_drive"] as RentalMode[]) {
-        fallbackPrices.push({
-          routeId: r.id,
-          carType,
-          mode,
-          pricePaisa: getPricePaisa(r.id, carType, mode),
-        });
-      }
+      fallbackPrices.push({
+        routeId: r.id,
+        carType,
+        mode: "with_driver",
+        pricePaisa: getPricePaisa(r.id, carType, "with_driver"),
+      });
     }
   }
   return {
@@ -136,9 +149,9 @@ export async function getPublicCatalog(): Promise<CatalogSnapshot> {
         fuelType: c.fuelType,
         image: c.images[0] ?? "/images/car-sedan.jpg",
         images: c.images,
-        modes: c.modes.filter(
-          (m): m is RentalMode => m === "with_driver" || m === "self_drive"
-        ),
+        modes: ["with_driver"],
+        perKmPaisa: c.perKmPaisa,
+        minFarePaisa: c.minFarePaisa,
         accentBadge: c.accentBadge ?? null,
         active: c.active,
       })),
@@ -160,7 +173,7 @@ export function resolvePricePaisa(
   prices: PriceEntry[],
   routeId: string,
   carType: CarType,
-  mode: RentalMode
+  mode: RentalMode = "with_driver"
 ): number {
   const match = prices.find(
     (p) => p.routeId === routeId && p.carType === carType && p.mode === mode
@@ -173,7 +186,9 @@ export function resolveLowestRoutePricePaisa(
   prices: PriceEntry[],
   routeId: string
 ): number {
-  const matches = prices.filter((p) => p.routeId === routeId);
+  const matches = prices.filter(
+    (p) => p.routeId === routeId && p.mode === "with_driver"
+  );
   if (matches.length === 0) return getLowestRoutePricePaisa(routeId);
   return Math.min(...matches.map((p) => p.pricePaisa));
 }

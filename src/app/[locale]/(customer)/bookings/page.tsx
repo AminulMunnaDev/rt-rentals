@@ -2,13 +2,12 @@ import { desc, eq } from "drizzle-orm";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
-import { bookings, cars, documents, routes } from "@/server/db/schema";
+import { bookings, cars, routes } from "@/server/db/schema";
 import { getDb } from "@/server/lib/db";
 import { getCurrentUser } from "@/server/auth/session";
 import { expireOverdueBookings } from "@/server/services/availability";
+import { formatBookingRouteLabel } from "@/server/services/booking";
 import { CustomerBookingsClient } from "@/components/booking/CustomerBookingsClient";
-import { DocumentUploadCard } from "@/components/booking/DocumentUploadCard";
-import { PageCarBanner } from "@/components/automotive/CarMotifs";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +29,7 @@ export default async function CustomerBookingsPage({
   await expireOverdueBookings();
   const db = getDb();
 
-  const [rows, userDocs, t] = await Promise.all([
+  const [rows, t] = await Promise.all([
     db
       .select({
         booking: bookings,
@@ -40,35 +39,21 @@ export default async function CustomerBookingsPage({
       })
       .from(bookings)
       .innerJoin(cars, eq(bookings.carId, cars.id))
-      .innerJoin(routes, eq(bookings.routeId, routes.id))
+      .leftJoin(routes, eq(bookings.routeId, routes.id))
       .where(eq(bookings.userId, user.id))
       .orderBy(desc(bookings.createdAt)),
-    db
-      .select()
-      .from(documents)
-      .where(eq(documents.userId, user.id))
-      .orderBy(desc(documents.createdAt)),
     getTranslations("bookingsPage"),
   ]);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 sm:py-12">
-      <PageCarBanner
-        eyebrow={user.phone}
-        eyebrowTone="secondary"
-        title={t("title")}
-        subtitle={t("subtitle")}
-      />
-
-      <DocumentUploadCard
-        initialDocuments={userDocs.map((d) => ({
-          id: d.id,
-          type: d.type,
-          status: d.status,
-          reviewNote: d.reviewNote,
-          createdAt: d.createdAt.toISOString(),
-        }))}
-      />
+    <div className="mx-auto max-w-5xl space-y-8 px-5 py-10 sm:px-8 sm:py-12">
+      <div className="space-y-1.5">
+        <p className="text-xs font-semibold text-secondary">{user.phone}</p>
+        <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+          {t("title")}
+        </h1>
+        <p className="text-sm text-ink-muted">{t("subtitle")}</p>
+      </div>
 
       <CustomerBookingsClient
         initialBookings={rows.map((r) => ({
@@ -82,7 +67,12 @@ export default async function CustomerBookingsPage({
           holdExpiresAt: r.booking.holdExpiresAt.toISOString(),
           carName: r.carName,
           carImage: r.carImages[0] ?? "/images/car-sedan.jpg",
-          routeName: r.routeName,
+          routeName: formatBookingRouteLabel({
+            fromName: r.booking.fromName,
+            toName: r.booking.toName,
+            distanceKm: r.booking.distanceKm,
+            routeName: r.routeName,
+          }),
         }))}
       />
     </div>

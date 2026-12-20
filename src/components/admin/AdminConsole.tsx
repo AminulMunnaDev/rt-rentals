@@ -41,6 +41,8 @@ export interface AdminCarRow {
   plate: string;
   seats: number;
   modes: string[];
+  perKmPaisa: number;
+  minFarePaisa: number;
   images: string[];
   active: boolean;
 }
@@ -178,7 +180,8 @@ export function AdminConsole({
   const [carType, setCarType] = React.useState<"sedan" | "crossover" | "mpv" | "suv">("sedan");
   const [carPlate, setCarPlate] = React.useState("");
   const [carSeats, setCarSeats] = React.useState("4");
-  const [carSelfDrive, setCarSelfDrive] = React.useState(true);
+  const [carPerKmTaka, setCarPerKmTaka] = React.useState("28");
+  const [carMinFareTaka, setCarMinFareTaka] = React.useState("1200");
   const [carImage, setCarImage] = React.useState("/images/car-sedan.jpg");
 
   const [routeNameEn, setRouteNameEn] = React.useState("");
@@ -327,7 +330,8 @@ export function AdminConsole({
           type: carType,
           plate: carPlate,
           seats: Number(carSeats),
-          modes: carSelfDrive ? ["with_driver", "self_drive"] : ["with_driver"],
+          perKmTaka: Number(carPerKmTaka),
+          minFareTaka: Number(carMinFareTaka),
           image: carImage,
         }),
       });
@@ -355,6 +359,28 @@ export function AdminConsole({
     if (res.ok) {
       await refreshAll();
       toast.success("Car availability updated.");
+    }
+  }
+
+  async function handleUpdateCarRate(id: string, currentPerKmPaisa: number) {
+    const input = window.prompt(
+      "Enter new rate per km (BDT, without tolls):",
+      String(Math.round(currentPerKmPaisa / 100))
+    );
+    if (!input) return;
+    const perKmTaka = Number(input);
+    if (!Number.isFinite(perKmTaka) || perKmTaka < 10) {
+      toast.error("Please enter a valid BDT rate per km (minimum 10).");
+      return;
+    }
+    const res = await fetch("/api/admin/cars", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, perKmTaka }),
+    });
+    if (res.ok) {
+      await refreshAll();
+      toast.success(`Updated rate to ৳${perKmTaka}/km.`);
     }
   }
 
@@ -570,42 +596,31 @@ export function AdminConsole({
 
   return (
     <div className="mx-auto max-w-7xl px-5 py-9 sm:px-8 lg:px-10 lg:py-12">
-      {/* Fleet Dispatch Command Header */}
-      <div className="relative mb-8 overflow-hidden rounded-[2rem] bg-ink p-6 text-white shadow-[0_18px_44px_-20px_rgba(27,31,42,0.5)] sm:p-8">
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="mb-2.5 flex flex-wrap items-center gap-2.5">
-              <Badge tone="secondary">
-                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                {user.role.toUpperCase()} • {user.phone}
-              </Badge>
-              <Badge tone="accent">
-                <CarFront className="h-3.5 w-3.5" aria-hidden="true" />
-                Fleet Dispatch Live
-              </Badge>
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              RT Fleet Operations
-            </h1>
+      {/* Clean Minimal Admin Header */}
+      <div className="mb-8 flex flex-col gap-5 rounded-3xl border border-border-warm bg-surface p-6 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-8">
+        <div>
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <Badge tone="secondary">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              {user.role.toUpperCase()} • {user.phone}
+            </Badge>
+            <Badge tone="neutral">Chauffeur Fleet • Per-KM Pricing</Badge>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Button variant="accent" size="sm" onClick={handleRunCleanup} className="px-4">
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              <span>Sync & Release Holds</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleLogout}
-              className="border-white/20 bg-white/10 px-4 text-white hover:border-white/35 hover:bg-white/15"
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              <span>Sign out</span>
-            </Button>
-          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            RT Fleet Operations
+          </h1>
         </div>
-        <div className="highway-strip relative mt-6 h-[2.5px] w-full opacity-75" />
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button variant="outline" size="sm" onClick={handleRunCleanup} className="px-4">
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            <span>Sync & Release Holds</span>
+          </Button>
+          <Button variant="ghost" size="sm" onClick={handleLogout} className="px-4">
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            <span>Sign out</span>
+          </Button>
+        </div>
       </div>
 
       {/* KPI Strip */}
@@ -1075,15 +1090,26 @@ export function AdminConsole({
                         />
                       </label>
                     </div>
-                    <label className="flex items-center gap-2 text-xs font-semibold text-ink-muted sm:col-span-2">
-                      <input
-                        type="checkbox"
-                        checked={carSelfDrive}
-                        onChange={(e) => setCarSelfDrive(e.target.checked)}
-                        className="h-4 w-4 accent-primary"
-                      />
-                      Allow Self-Drive mode
-                    </label>
+                    <input
+                      type="number"
+                      min={10}
+                      max={500}
+                      value={carPerKmTaka}
+                      onChange={(e) => setCarPerKmTaka(e.target.value)}
+                      placeholder="Rate per km (BDT)"
+                      required
+                      className="h-11 rounded-xl border border-border-warm bg-canvas px-3 text-sm font-medium text-ink"
+                    />
+                    <input
+                      type="number"
+                      min={500}
+                      max={50000}
+                      value={carMinFareTaka}
+                      onChange={(e) => setCarMinFareTaka(e.target.value)}
+                      placeholder="Min fare (BDT)"
+                      required
+                      className="h-11 rounded-xl border border-border-warm bg-canvas px-3 text-sm font-medium text-ink"
+                    />
                     <Button type="submit" size="sm" disabled={busy}>
                       Save Car
                     </Button>
@@ -1114,13 +1140,26 @@ export function AdminConsole({
                           </Badge>
                         </div>
                         <p className="text-xs text-ink-muted">
-                          {car.plate} • {car.type.toUpperCase()} • {car.seats} seats
+                          {car.plate} • {car.type.toUpperCase()} • {car.seats} seats •{" "}
+                          <strong className="text-ink">
+                            ৳{Math.round(car.perKmPaisa / 100)}/km
+                          </strong>{" "}
+                          (min ৳{Math.round(car.minFarePaisa / 100)})
                         </p>
                       </div>
                     </div>
 
                     {isAdmin && (
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            handleUpdateCarRate(car.id, car.perKmPaisa)
+                          }
+                        >
+                          Edit ৳/km
+                        </Button>
                         <Button
                           variant="outline"
                           size="sm"
@@ -1227,14 +1266,11 @@ export function AdminConsole({
                         <select
                           value={priceMode}
                           onChange={(e) =>
-                            setPriceMode(
-                              e.target.value as "with_driver" | "self_drive"
-                            )
+                            setPriceMode(e.target.value as "with_driver")
                           }
                           className="h-11 rounded-xl border border-border-warm bg-canvas px-3 text-sm font-semibold text-ink"
                         >
                           <option value="with_driver">With Driver</option>
-                          <option value="self_drive">Self-Drive</option>
                         </select>
                       </div>
                       <input

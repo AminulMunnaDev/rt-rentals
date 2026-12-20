@@ -17,9 +17,9 @@ const hindSiliguri = Hind_Siliguri({
 });
 
 export const metadata: Metadata = {
-  title: "RT Rentals — Fixed-Price Car Rentals in Bangladesh",
+  title: "RT Rentals — Chauffeur-Driven Car Rentals in Bangladesh",
   description:
-    "Book reliable owner-managed cars for fixed-price trips across Bangladesh. Choose with-driver or self-drive and pay via bKash or Nagad.",
+    "Book reliable chauffeur-driven cars across Bangladesh. Pin your departure and destination on the map for transparent per-km pricing (tolls excluded).",
 };
 
 export function generateStaticParams() {

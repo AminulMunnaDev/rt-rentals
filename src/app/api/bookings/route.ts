@@ -7,14 +7,17 @@ import { getCurrentUser } from "@/server/auth/session";
 import {
   BookingError,
   createBookingHold,
+  formatBookingRouteLabel,
   SlotConflictError,
 } from "@/server/services/booking";
 import { expireOverdueBookings } from "@/server/services/availability";
 
 const createBookingSchema = z.object({
   carId: z.string().min(1),
-  routeId: z.string().min(1),
-  mode: z.enum(["with_driver", "self_drive"]),
+  fromName: z.string().trim().min(2).max(160),
+  toName: z.string().trim().min(2).max(160),
+  distanceKm: z.coerce.number().int().min(1).max(1500),
+  durationMinutes: z.coerce.number().int().min(30).max(2880).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Valid date (YYYY-MM-DD) required"),
   time: z.string().regex(/^\d{2}:\d{2}$/, "Valid time (HH:mm) required"),
   pickupAddress: z.string().trim().max(240).optional(),
@@ -45,7 +48,7 @@ export async function GET() {
     })
     .from(bookings)
     .innerJoin(cars, eq(bookings.carId, cars.id))
-    .innerJoin(routes, eq(bookings.routeId, routes.id))
+    .leftJoin(routes, eq(bookings.routeId, routes.id))
     .where(eq(bookings.userId, user.id))
     .orderBy(desc(bookings.createdAt));
 
@@ -56,7 +59,12 @@ export async function GET() {
       carSlug: r.carSlug,
       carPlate: r.carPlate,
       carImage: r.carImages[0] ?? "/images/car-sedan.jpg",
-      routeName: r.routeName,
+      routeName: formatBookingRouteLabel({
+        fromName: r.booking.fromName,
+        toName: r.booking.toName,
+        distanceKm: r.booking.distanceKm,
+        routeName: r.routeName,
+      }),
     })),
   });
 }
@@ -83,8 +91,10 @@ export async function POST(request: Request) {
     const booking = await createBookingHold({
       userId: user.id,
       carSlugOrId: parsed.data.carId,
-      routeSlugOrId: parsed.data.routeId,
-      mode: parsed.data.mode,
+      fromName: parsed.data.fromName,
+      toName: parsed.data.toName,
+      distanceKm: parsed.data.distanceKm,
+      durationMinutes: parsed.data.durationMinutes,
       date: parsed.data.date,
       time: parsed.data.time,
       pickupAddress: parsed.data.pickupAddress,

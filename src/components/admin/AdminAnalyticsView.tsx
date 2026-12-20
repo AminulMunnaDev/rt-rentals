@@ -43,13 +43,13 @@ function formatTakaCompact(value: number): string {
 
 function buildSampleForecast(base: AnalyticsSnapshot): AnalyticsSnapshot {
   const pattern = [
-    { c: 12500, e: 17000, wd: 2, sd: 1 },
-    { c: 18400, e: 22900, wd: 3, sd: 1 },
+    { c: 12500, e: 17000, wd: 3, sd: 0 },
+    { c: 18400, e: 22900, wd: 4, sd: 0 },
     { c: 9500, e: 14000, wd: 2, sd: 0 },
-    { c: 24200, e: 29800, wd: 3, sd: 2 },
-    { c: 31500, e: 36500, wd: 4, sd: 2 },
-    { c: 28900, e: 34200, wd: 4, sd: 1 },
-    { c: 19600, e: 24800, wd: 3, sd: 1 },
+    { c: 24200, e: 29800, wd: 5, sd: 0 },
+    { c: 31500, e: 36500, wd: 6, sd: 0 },
+    { c: 28900, e: 34200, wd: 5, sd: 0 },
+    { c: 19600, e: 24800, wd: 4, sd: 0 },
   ];
 
   const dailySeries = base.dailySeries.map((day, idx) => {
@@ -103,11 +103,11 @@ function buildSampleForecast(base: AnalyticsSnapshot): AnalyticsSnapshot {
       { type: "crossover", label: "Crossover", revenueTaka: 142000, trips: 21 },
     ],
     topRoutes: [
-      { routeName: "Dhaka → Chattogram (One-Way)", trips: 18, revenueTaka: 224000 },
-      { routeName: "Dhaka Full-Day Package (10 hrs)", trips: 32, revenueTaka: 192000 },
-      { routeName: "Dhaka → Sylhet (One-Way)", trips: 15, revenueTaka: 178000 },
-      { routeName: "Hazrat Shahjalal Airport ↔ Dhaka City", trips: 38, revenueTaka: 114000 },
-      { routeName: "Dhaka ↔ Padma Bridge & Mawa Day Trip", trips: 11, revenueTaka: 76000 },
+      { routeName: "Dhaka → Pakundia, Kishoreganj", trips: 24, revenueTaka: 168000 },
+      { routeName: "Dhaka → Chattogram", trips: 18, revenueTaka: 224000 },
+      { routeName: "Dhaka → Sylhet", trips: 15, revenueTaka: 178000 },
+      { routeName: "Hazrat Shahjalal Airport → Dhaka City", trips: 38, revenueTaka: 114000 },
+      { routeName: "Dhaka → Mawa / Padma Bridge", trips: 11, revenueTaka: 76000 },
     ],
   };
 }
@@ -131,15 +131,11 @@ export function AdminAnalyticsView({
   const slicedSeries = activeData.dailySeries.slice(-range);
   const periodConfirmedTaka = slicedSeries.reduce((s, d) => s + d.confirmedTaka, 0);
   const periodEstimatedTaka = slicedSeries.reduce((s, d) => s + d.estimatedTaka, 0);
-  const periodDriverTrips = slicedSeries.reduce((s, d) => s + d.withDriverTrips, 0);
-  const periodSelfTrips = slicedSeries.reduce((s, d) => s + d.selfDriveTrips, 0);
-  const periodTotalTrips = periodDriverTrips + periodSelfTrips;
-
-  const driverSharePct =
-    periodTotalTrips > 0
-      ? Math.round((periodDriverTrips / periodTotalTrips) * 100)
-      : 0;
-  const selfSharePct = periodTotalTrips > 0 ? 100 - driverSharePct : 0;
+  const periodTotalTrips = slicedSeries.reduce(
+    (s, d) => s + d.withDriverTrips + d.selfDriveTrips,
+    0
+  );
+  const avgDailyTrips = (periodTotalTrips / Math.max(1, slicedSeries.length)).toFixed(1);
 
   const collectionRatePct =
     periodEstimatedTaka > 0
@@ -418,32 +414,21 @@ export function AdminAnalyticsView({
         </div>
       </Card>
 
-      {/* Row 2: Daily Trips Stacked Bar + Booking Status Donut */}
+      {/* Row 2: Daily Chauffeur Trips Bar + Booking Status Donut */}
       <div className="grid gap-7 xl:grid-cols-12">
         <Card className="p-6 sm:p-7 xl:col-span-7">
           <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <h2 className="text-base font-bold text-ink sm:text-lg">
-                Daily Trips by Rental Mode
+                Daily Chauffeur Trips
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                Shows whether customers prefer chauffeur-driven trips or self-drive rentals each day.
+                Daily volume of confirmed and active chauffeur-driven rentals across your fleet.
               </p>
             </div>
-            <Badge tone="neutral">
-              {driverSharePct}% Driver • {selfSharePct}% Self-Drive
+            <Badge tone="secondary">
+              {periodTotalTrips} trips • {avgDailyTrips}/day avg
             </Badge>
-          </div>
-
-          <div className="mb-4 flex flex-wrap items-center gap-4 text-xs font-bold text-ink">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-secondary" />
-              With Driver ({periodDriverTrips})
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-primary" />
-              Self-Drive ({periodSelfTrips})
-            </span>
           </div>
 
           <div className="h-72 w-full">
@@ -482,17 +467,9 @@ export function AdminAnalyticsView({
                 />
                 <Bar
                   dataKey="withDriverTrips"
-                  name="With Driver Trips"
-                  stackId="trips"
+                  name="Chauffeur Trips"
                   fill="#0F9D8A"
-                  radius={[0, 0, 4, 4]}
-                />
-                <Bar
-                  dataKey="selfDriveTrips"
-                  name="Self-Drive Trips"
-                  stackId="trips"
-                  fill="#FF5A36"
-                  radius={[6, 6, 0, 0]}
+                  radius={[8, 8, 0, 0]}
                 />
               </BarChart>
             </ResponsiveContainer>
@@ -667,7 +644,7 @@ export function AdminAnalyticsView({
             <div>
               <h2 className="flex items-center gap-2 text-base font-bold text-ink sm:text-lg">
                 <Route className="h-4 w-4 text-primary" aria-hidden="true" />
-                Top Fixed-Price Routes
+                Top Trip Corridors
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-ink-muted">
                 Your highest-earning corridors ranked by total fare and trip count.

@@ -12,13 +12,16 @@ const createCarSchema = z.object({
   plate: z.string().trim().min(4).max(40),
   seats: z.coerce.number().int().min(2).max(16),
   luggage: z.coerce.number().int().min(1).max(10).default(3),
-  modes: z.array(z.enum(["with_driver", "self_drive"])).min(1),
+  perKmTaka: z.coerce.number().int().min(10).max(500).default(30),
+  minFareTaka: z.coerce.number().int().min(500).max(50000).default(1200),
   image: z.string().trim().min(1).default("/images/car-sedan.jpg"),
 });
 
 const patchCarSchema = z.object({
   id: z.string().uuid(),
-  active: z.boolean(),
+  active: z.boolean().optional(),
+  perKmTaka: z.coerce.number().int().min(10).max(500).optional(),
+  minFareTaka: z.coerce.number().int().min(500).max(50000).optional(),
 });
 
 const TYPE_LABELS = {
@@ -81,7 +84,9 @@ export async function POST(request: Request) {
         transmission: { en: "Automatic", bn: "অটোমেটিক" },
         fuelType: { en: "Octane / Hybrid", bn: "অকটেন / হাইব্রিড" },
         images: [data.image],
-        modes: data.modes,
+        modes: ["with_driver"],
+        perKmPaisa: data.perKmTaka * 100,
+        minFarePaisa: data.minFareTaka * 100,
         accentBadge: null,
         active: true,
       })
@@ -109,10 +114,21 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Invalid update payload" }, { status: 400 });
   }
 
+  const updates: Record<string, unknown> = { updatedAt: new Date() };
+  if (typeof parsed.data.active === "boolean") {
+    updates.active = parsed.data.active;
+  }
+  if (typeof parsed.data.perKmTaka === "number") {
+    updates.perKmPaisa = parsed.data.perKmTaka * 100;
+  }
+  if (typeof parsed.data.minFareTaka === "number") {
+    updates.minFarePaisa = parsed.data.minFareTaka * 100;
+  }
+
   const db = getDb();
   const [updated] = await db
     .update(cars)
-    .set({ active: parsed.data.active, updatedAt: new Date() })
+    .set(updates)
     .where(eq(cars.id, parsed.data.id))
     .returning();
 

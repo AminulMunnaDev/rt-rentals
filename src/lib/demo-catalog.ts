@@ -122,7 +122,7 @@ export const DEMO_CARS: DemoCar[] = [
     transmission: { en: "Automatic", bn: "অটোমেটিক" },
     fuelType: { en: "Octane / Hybrid", bn: "অকটেন / হাইব্রিড" },
     image: "/images/car-sedan.jpg",
-    modes: ["with_driver", "self_drive"],
+    modes: ["with_driver"],
     accentBadge: { en: "Best Value", bn: "সেরা ভ্যালু" },
   },
   {
@@ -136,8 +136,8 @@ export const DEMO_CARS: DemoCar[] = [
     transmission: { en: "Automatic", bn: "অটোমেটিক" },
     fuelType: { en: "Hybrid", bn: "হাইব্রিড" },
     image: "/images/car-crossover.jpg",
-    modes: ["with_driver", "self_drive"],
-    accentBadge: { en: "Self-Drive Favorite", bn: "সেলফ-ড্রাইভ পছন্দের" },
+    modes: ["with_driver"],
+    accentBadge: { en: "Smooth Hybrid", bn: "স্মুথ হাইব্রিড" },
   },
   {
     id: "toyota-noah-si",
