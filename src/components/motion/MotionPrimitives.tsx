@@ -7,6 +7,10 @@ import { cn } from "@/lib/cn";
 
 gsap.registerPlugin(ScrollTrigger);
 
+/**
+ * LCP-safe hero stagger: animates gentle upward settle without hiding
+ * above-the-fold content before hydration, preserving instant First Paint.
+ */
 export function HeroEntrance({
   children,
   className,
@@ -22,20 +26,27 @@ export function HeroEntrance({
 
     const ctx = gsap.context(() => {
       const items = rootRef.current?.querySelectorAll("[data-hero-animate]");
-      if (!items || items.length === 0) return;
-
-      gsap.fromTo(
-        items,
-        { y: 24, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.72,
-          stagger: 0.09,
+      if (items && items.length > 0) {
+        gsap.from(items, {
+          y: 16,
+          opacity: 0.01,
+          duration: 0.65,
+          stagger: 0.075,
           ease: "power3.out",
           clearProps: "transform,opacity",
-        }
-      );
+        });
+      }
+
+      const floatEl = rootRef.current?.querySelector("[data-hero-float]");
+      if (floatEl) {
+        gsap.to(floatEl, {
+          y: -8,
+          duration: 3.2,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut",
+        });
+      }
     }, rootRef);
 
     return () => ctx.revert();
@@ -62,22 +73,18 @@ export function RevealSection({
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const ctx = gsap.context(() => {
-      gsap.fromTo(
-        ref.current,
-        { y: 28, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.75,
-          ease: "power3.out",
-          clearProps: "transform,opacity",
-          scrollTrigger: {
-            trigger: ref.current,
-            start: "top 86%",
-            once: true,
-          },
-        }
-      );
+      gsap.from(ref.current, {
+        y: 22,
+        opacity: 0.01,
+        duration: 0.65,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: ref.current,
+          start: "top 88%",
+          once: true,
+        },
+      });
     }, ref);
 
     return () => ctx.revert();
@@ -107,24 +114,20 @@ export function StaggerGrid({
       const targets = ref.current ? Array.from(ref.current.children) : [];
       if (targets.length === 0) return;
 
-      gsap.fromTo(
-        targets,
-        { y: 24, opacity: 0, scale: 0.985 },
-        {
-          y: 0,
-          opacity: 1,
-          scale: 1,
-          duration: 0.65,
-          stagger: 0.08,
-          ease: "power3.out",
-          clearProps: "transform,opacity",
-          scrollTrigger: {
-            trigger: ref.current,
-            start: "top 85%",
-            once: true,
-          },
-        }
-      );
+      gsap.from(targets, {
+        y: 20,
+        opacity: 0.01,
+        scale: 0.985,
+        duration: 0.58,
+        stagger: 0.07,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: ref.current,
+          start: "top 88%",
+          once: true,
+        },
+      });
     }, ref);
 
     return () => ctx.revert();

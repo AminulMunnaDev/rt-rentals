@@ -16,6 +16,7 @@ import {
 } from "@/server/db/schema";
 import { getDb } from "@/server/lib/db";
 import { expireOverdueBookings } from "@/server/services/availability";
+import { getLiveAdminAnalytics } from "@/server/services/analytics-db";
 import { AdminConsole } from "@/components/admin/AdminConsole";
 
 export const dynamic = "force-dynamic";
@@ -47,6 +48,7 @@ export default async function AdminPage({
     allRefunds,
     allDocuments,
     allStaff,
+    initialAnalytics,
   ] = await Promise.all([
     db.select().from(cars).orderBy(desc(cars.createdAt)),
     db.select().from(routes).orderBy(desc(routes.createdAt)),
@@ -96,6 +98,7 @@ export default async function AdminPage({
           .where(inArray(users.role, ["staff", "admin"]))
           .orderBy(desc(users.createdAt))
       : Promise.resolve([]),
+    getLiveAdminAnalytics(),
   ]);
 
   return (
@@ -168,6 +171,7 @@ export default async function AdminPage({
         userName: r.userName,
       }))}
       initialStaff={allStaff}
+      initialAnalytics={initialAnalytics}
     />
   );
 }

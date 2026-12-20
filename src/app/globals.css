@@ -2,32 +2,36 @@
 
 @theme inline {
   --color-primary: #ff5a36;
-  --color-primary-hover: #e84723;
-  --color-primary-soft: #fff1ed;
+  --color-primary-hover: #e54622;
+  --color-primary-soft: #fff0eb;
   --color-secondary: #0f9d8a;
-  --color-secondary-hover: #0b8272;
-  --color-secondary-soft: #e9f8f5;
+  --color-secondary-hover: #0b8171;
+  --color-secondary-soft: #e7f7f4;
   --color-accent: #ffc532;
-  --color-accent-soft: #fff7df;
+  --color-accent-soft: #fff7dc;
   --color-ink: #1b1f2a;
-  --color-ink-muted: #565e70;
+  --color-ink-muted: #555e71;
+  --color-ink-subtle: #7c8599;
   --color-canvas: #fffdf8;
   --color-surface: #ffffff;
-  --color-surface-warm: #faf5ec;
-  --color-border-warm: #ece4d7;
+  --color-surface-warm: #f9f4ea;
+  --color-surface-tint: #f2eadc;
+  --color-border-warm: #e9e0d2;
+  --color-border-strong: #d8cbb8;
 
   --font-sans: var(--font-hind-siliguri), "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
 
-  --shadow-tactile-sm: 0 1px 2px rgba(27, 31, 42, 0.04), 0 4px 12px -4px rgba(27, 31, 42, 0.07);
-  --shadow-tactile: 0 1px 2px rgba(27, 31, 42, 0.05), 0 12px 28px -12px rgba(27, 31, 42, 0.12);
-  --shadow-tactile-lg: 0 2px 6px rgba(27, 31, 42, 0.06), 0 20px 44px -16px rgba(27, 31, 42, 0.16);
+  --shadow-tactile-xs: 0 1px 2px rgba(27, 31, 42, 0.04);
+  --shadow-tactile-sm: 0 1px 2px rgba(27, 31, 42, 0.04), 0 6px 18px -8px rgba(27, 31, 42, 0.09);
+  --shadow-tactile: 0 2px 4px rgba(27, 31, 42, 0.04), 0 16px 36px -14px rgba(27, 31, 42, 0.14);
+  --shadow-tactile-lg: 0 4px 10px rgba(27, 31, 42, 0.05), 0 26px 56px -20px rgba(27, 31, 42, 0.2);
 }
 
 @layer base {
   html {
-    scroll-behavior: smooth;
     background-color: var(--color-canvas);
     color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
@@ -36,30 +40,109 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    overflow-x: clip;
   }
 
   ::selection {
-    background-color: #ffe299;
+    background-color: #ffe399;
     color: #1b1f2a;
   }
 }
 
+/* Tactile automotive card surfaces */
 .tactile-card {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border-warm);
   box-shadow: var(--shadow-tactile-sm);
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 200ms ease;
 }
 
 .tactile-card-interactive:hover {
-  transform: translateY(-2px);
-  border-color: #dfd3c0;
+  transform: translateY(-3px);
+  border-color: var(--color-border-strong);
   box-shadow: var(--shadow-tactile);
 }
 
-.warm-dot-pattern {
-  background-image: radial-gradient(rgba(27, 31, 42, 0.06) 1px, transparent 1px);
-  background-size: 20px 20px;
+.glass-dock {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(233, 224, 210, 0.95);
+  box-shadow: var(--shadow-tactile-lg);
+}
+
+/* Subtle global chevron tire-tread / highway texture (whisper-quiet for readability) */
+.road-backdrop {
+  background-image: url("data:image/svg+xml,%3Csvg width='56' height='56' viewBox='0 0 56 56' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%231b1f2a' stroke-opacity='0.032' stroke-width='1.5'%3E%3Cpath d='M0 28 L14 14 L28 28 L42 14 L56 28'/%3E%3Cpath d='M0 56 L14 42 L28 56 L42 42 L56 56'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 56px 56px;
+}
+
+/* Asphalt dashed highway accent strip */
+.highway-strip {
+  background: repeating-linear-gradient(
+    90deg,
+    #ffc532 0px,
+    #ffc532 22px,
+    transparent 22px,
+    transparent 40px
+  );
+}
+
+/* Showroom radial floor spotlight behind car photos */
+.showroom-stage {
+  background:
+    radial-gradient(ellipse 78% 42% at 50% 82%, rgba(27, 31, 42, 0.08), transparent 72%),
+    radial-gradient(circle at 50% 24%, rgba(255, 197, 50, 0.14), transparent 62%),
+    var(--color-surface-warm);
+}
+
+/* Bangladesh-inspired sleek licence plate tag */
+.licence-plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(27, 31, 42, 0.16);
+  background: linear-gradient(180deg, #ffffff 0%, #f6f2e9 100%);
+  padding: 0.18rem 0.55rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-ink);
+  box-shadow: inset 0 -1px 0 rgba(27, 31, 42, 0.08);
+}
+
+.shimmer-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-warm) 25%,
+    var(--color-surface-tint) 50%,
+    var(--color-surface-warm) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tactile-card,
+  .tactile-card-interactive:hover {
+    transition: none;
+    transform: none;
+  }
+  .shimmer-skeleton {
+    animation: none;
+  }
 }

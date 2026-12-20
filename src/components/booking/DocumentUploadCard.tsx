@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, FileCheck2, ShieldAlert, Upload } from "lucide-react";
+import { FileCheck2, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 
@@ -24,8 +25,6 @@ export function DocumentUploadCard({
   const [uploading, setUploading] = React.useState<"nid" | "driving_licence" | null>(
     null
   );
-  const [message, setMessage] = React.useState<string | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
 
   const latestOf = (type: "nid" | "driving_licence") =>
     docs.find((d) => d.type === type);
@@ -33,8 +32,6 @@ export function DocumentUploadCard({
   async function handleUpload(type: "nid" | "driving_licence", file: File | null) {
     if (!file) return;
     setUploading(type);
-    setError(null);
-    setMessage(null);
     try {
       const form = new FormData();
       form.append("type", type);
@@ -46,12 +43,12 @@ export function DocumentUploadCard({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? t("uploadFailed"));
+        toast.error(data.error ?? t("uploadFailed"));
         return;
       }
 
       setDocs((prev) => [data.document, ...prev]);
-      setMessage(t("uploadedNotice"));
+      toast.success(t("uploadedNotice"));
     } finally {
       setUploading(null);
     }
@@ -59,28 +56,13 @@ export function DocumentUploadCard({
 
   return (
     <Card className="p-5 sm:p-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="flex items-center gap-2 text-base font-bold text-ink">
-            <FileCheck2 className="h-5 w-5 text-secondary" aria-hidden="true" />
-            {t("title")}
-          </h2>
-          <p className="mt-0.5 text-xs text-ink-muted">{t("subtitle")}</p>
-        </div>
+      <div className="mb-4">
+        <h2 className="flex items-center gap-2 text-base font-bold text-ink">
+          <FileCheck2 className="h-5 w-5 text-secondary" aria-hidden="true" />
+          {t("title")}
+        </h2>
+        <p className="mt-0.5 text-xs text-ink-muted">{t("subtitle")}</p>
       </div>
-
-      {message && (
-        <div className="mb-3 flex items-center gap-2 rounded-2xl bg-secondary-soft px-3.5 py-2.5 text-xs font-semibold text-secondary">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>{message}</span>
-        </div>
-      )}
-      {error && (
-        <div className="mb-3 flex items-center gap-2 rounded-2xl bg-primary-soft px-3.5 py-2.5 text-xs font-semibold text-primary">
-          <ShieldAlert className="h-4 w-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         {(

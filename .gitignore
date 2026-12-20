@@ -34,6 +34,7 @@ yarn-error.log*
 
 # private local document uploads (Phase 3 dev storage)
 /.private-uploads/
+/public/uploads/
 
 # vercel
 .vercel

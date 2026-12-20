@@ -4,9 +4,11 @@ import { Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { getLocalized, type CarType, type RentalMode } from "@/lib/demo-catalog";
 import { searchAvailableCars } from "@/server/services/availability";
+import { getTomorrowDateIso } from "@/lib/dates";
 import { toLocaleDigits } from "@/lib/format";
 import { TripSearchForm } from "@/components/search/TripSearchForm";
 import { CarCard } from "@/components/cars/CarCard";
+import { CarSilhouette, PageCarBanner } from "@/components/automotive/CarMotifs";
 import { StaggerGrid } from "@/components/motion/MotionPrimitives";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
@@ -16,18 +18,12 @@ import { cn } from "@/lib/cn";
 export const dynamic = "force-dynamic";
 
 const CAR_TYPES: { id: CarType | "all"; en: string; bn: string }[] = [
-  { id: "all", en: "All types", bn: "সব ধরন" },
+  { id: "all", en: "All rides", bn: "সব গাড়ি" },
   { id: "sedan", en: "Sedan", bn: "সেডান" },
   { id: "crossover", en: "Crossover", bn: "ক্রসওভার" },
   { id: "mpv", en: "7-Seater MPV", bn: "৭ সিট এমপিভি" },
   { id: "suv", en: "SUV", bn: "এসইউভি" },
 ];
-
-function getTomorrowDate(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return d.toISOString().slice(0, 10);
-}
 
 export default async function CarsPage({
   params,
@@ -49,7 +45,7 @@ export default async function CarsPage({
 
   const mode: RentalMode =
     query.mode === "self_drive" ? "self_drive" : "with_driver";
-  const date = query.date ?? getTomorrowDate();
+  const date = query.date ?? getTomorrowDateIso();
   const time = query.time ?? "09:00";
   const selectedType = (query.type as CarType | "all" | undefined) ?? "all";
 
@@ -81,58 +77,58 @@ export default async function CarsPage({
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <div className="mb-6">
-        <TripSearchForm
-          compact
-          routes={availability.allRoutes.map((r) => ({ slug: r.slug, name: r.name }))}
-          initialRouteSlug={route?.slug}
-          initialMode={mode}
-          initialDate={date}
-          initialTime={time}
-        />
-      </div>
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+      <PageCarBanner
+        eyebrow={mode === "with_driver" ? tSearch("withDriver") : tSearch("selfDrive")}
+        title={t("title")}
+        subtitle={
+          route
+            ? `${getLocalized(route.name, appLocale)} • ${t("resultsCount", {
+                count: toLocaleDigits(filteredCars.length, appLocale),
+              })}`
+            : t("resultsCount", {
+                count: toLocaleDigits(filteredCars.length, appLocale),
+              })
+        }
+        rightSlot={
+          <Badge tone="secondary" className="bg-white/12 text-white">
+            {toLocaleDigits(`${date} • ${time}`, appLocale)}
+          </Badge>
+        }
+      />
 
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <Badge tone="secondary">
-              {mode === "with_driver" ? tSearch("withDriver") : tSearch("selfDrive")}
-            </Badge>
-            {route && (
-              <Badge tone="neutral">{getLocalized(route.name, appLocale)}</Badge>
-            )}
-            <Badge tone="accent">{toLocaleDigits(`${date} • ${time}`, appLocale)}</Badge>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            {t("title")}
-          </h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            {t("resultsCount", {
-              count: toLocaleDigits(filteredCars.length, appLocale),
-            })}
-          </p>
-        </div>
+      <TripSearchForm
+        compact
+        routes={availability.allRoutes.map((r) => ({ slug: r.slug, name: r.name }))}
+        initialRouteSlug={route?.slug}
+        initialMode={mode}
+        initialDate={date}
+        initialTime={time}
+      />
 
-        <div className="flex flex-wrap gap-2">
-          {CAR_TYPES.map((item) => {
-            const active = selectedType === item.id;
-            return (
-              <Link
-                key={item.id}
-                href={buildFilterHref(item.id)}
-                className={cn(
-                  "inline-flex min-h-10 items-center rounded-full px-4 text-xs font-semibold transition-all",
-                  active
-                    ? "bg-ink text-white shadow-xs"
-                    : "border border-border-warm bg-surface text-ink-muted hover:border-ink/25 hover:text-ink"
-                )}
-              >
-                {appLocale === "bn" ? item.bn : item.en}
-              </Link>
-            );
-          })}
-        </div>
+      {/* Vehicle Class Silhouette Filter Pills */}
+      <div className="flex flex-wrap gap-2">
+        {CAR_TYPES.map((item) => {
+          const active = selectedType === item.id;
+          return (
+            <Link
+              key={item.id}
+              href={buildFilterHref(item.id)}
+              className={cn(
+                "inline-flex min-h-11 items-center gap-2 rounded-2xl px-4 text-xs font-bold transition-all",
+                active
+                  ? "bg-ink text-white shadow-xs"
+                  : "border border-border-warm bg-surface text-ink-muted hover:border-ink/25 hover:text-ink"
+              )}
+            >
+              <CarSilhouette
+                type={item.id}
+                className={cn("h-4 w-8", active ? "text-accent" : "text-primary")}
+              />
+              <span>{appLocale === "bn" ? item.bn : item.en}</span>
+            </Link>
+          );
+        })}
       </div>
 
       {filteredCars.length === 0 ? (

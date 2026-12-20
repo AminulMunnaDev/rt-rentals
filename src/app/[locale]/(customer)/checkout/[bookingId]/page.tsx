@@ -11,7 +11,7 @@ import { expireOverdueBookings } from "@/server/services/availability";
 import { toLocaleDigits } from "@/lib/format";
 import { DummyPaymentGateway } from "@/components/booking/DummyPaymentGateway";
 import { DocumentUploadCard } from "@/components/booking/DocumentUploadCard";
-import { Badge } from "@/components/ui/Badge";
+import { PageCarBanner } from "@/components/automotive/CarMotifs";
 
 export const dynamic = "force-dynamic";
 
@@ -89,17 +89,12 @@ export default async function CheckoutPage({
 
     return (
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-12">
-        <div className="max-w-2xl">
-          <Badge tone="secondary" className="mb-2.5">
-            {row.booking.code} • {t("eyebrow")}
-          </Badge>
-          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            {t("title")}
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-ink-muted sm:text-base">
-            {t("subtitle")}
-          </p>
-        </div>
+        <PageCarBanner
+          eyebrow={`${row.booking.code} • ${t("eyebrow")}`}
+          eyebrowTone="secondary"
+          title={t("title")}
+          subtitle={t("subtitle")}
+        />
 
         {row.booking.mode === "self_drive" && row.booking.docStatus !== "approved" && (
           <DocumentUploadCard
@@ -157,18 +152,12 @@ export default async function CheckoutPage({
   const pickupTime = query.time ?? "09:00";
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-      <div className="mb-7 max-w-2xl">
-        <Badge tone="accent" className="mb-2.5">
-          {t("eyebrow")}
-        </Badge>
-        <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-          {t("title")}
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-ink-muted sm:text-base">
-          {t("subtitle")}
-        </p>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-12">
+      <PageCarBanner
+        eyebrow={t("eyebrow")}
+        title={t("title")}
+        subtitle={t("subtitle")}
+      />
 
       <DummyPaymentGateway
         bookingId={bookingId}

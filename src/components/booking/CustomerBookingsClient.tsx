@@ -1,11 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRight, Calendar, CheckCircle2, Eye, XCircle } from "lucide-react";
+import { ArrowRight, Calendar, Eye, XCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { getLocalized, type LocalizedText } from "@/lib/demo-catalog";
+import { formatDhakaDateTime } from "@/lib/dates";
 import { formatPaisa } from "@/lib/format";
 import { Badge } from "@/components/ui/Badge";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -33,12 +35,10 @@ export function CustomerBookingsClient({
   const locale = useLocale() as AppLocale;
   const t = useTranslations("bookingsPage");
   const [bookings, setBookings] = React.useState(initialBookings);
-  const [feedback, setFeedback] = React.useState<string | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
 
   async function handleCancel(id: string) {
     setBusyId(id);
-    setFeedback(null);
     try {
       const res = await fetch(`/api/bookings/${id}/cancel`, {
         method: "POST",
@@ -47,7 +47,7 @@ export function CustomerBookingsClient({
       });
       const data = await res.json();
       if (!res.ok) {
-        setFeedback(data.error ?? t("cancelError"));
+        toast.error(data.error ?? t("cancelError"));
         return;
       }
 
@@ -55,9 +55,9 @@ export function CustomerBookingsClient({
         setBookings((prev) =>
           prev.map((b) => (b.id === id ? { ...b, status: "cancelled" } : b))
         );
-        setFeedback(t("holdReleased"));
+        toast.success(t("holdReleased"));
       } else {
-        setFeedback(t("cancelRequested"));
+        toast.success(t("cancelRequested"));
       }
     } finally {
       setBusyId(null);
@@ -86,13 +86,6 @@ export function CustomerBookingsClient({
 
   return (
     <div className="space-y-4">
-      {feedback && (
-        <div className="flex items-center gap-2 rounded-2xl border border-secondary/30 bg-secondary-soft px-4 py-3 text-sm font-semibold text-secondary">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>{feedback}</span>
-        </div>
-      )}
-
       {bookings.map((b) => {
         const tone =
           b.status === "confirmed" || b.status === "completed"
@@ -103,18 +96,10 @@ export function CustomerBookingsClient({
             ? "primary"
             : "neutral";
 
-        const startFormatted = new Intl.DateTimeFormat(
-          locale === "bn" ? "bn-BD" : "en-GB",
-          {
-            dateStyle: "medium",
-            timeStyle: "short",
-            timeZone: "Asia/Dhaka",
-          }
-        ).format(new Date(b.startAt));
-
         return (
           <Card
             key={b.id}
+            interactive
             className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
           >
             <div className="flex items-start gap-4">
@@ -122,6 +107,8 @@ export function CustomerBookingsClient({
               <img
                 src={b.carImage}
                 alt={getLocalized(b.carName, locale)}
+                width={112}
+                height={80}
                 className="h-20 w-28 shrink-0 rounded-2xl bg-surface-warm object-cover"
               />
               <div>
@@ -129,7 +116,9 @@ export function CustomerBookingsClient({
                   <span className="font-mono text-xs font-bold text-ink-muted">
                     {b.code}
                   </span>
-                  <Badge tone={tone}>{b.status.replace("_", " ").toUpperCase()}</Badge>
+                  <Badge tone={tone}>
+                    {b.status.replace("_", " ").toUpperCase()}
+                  </Badge>
                   {b.mode === "self_drive" && (
                     <Badge
                       tone={
@@ -152,13 +141,13 @@ export function CustomerBookingsClient({
                 </p>
                 <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-ink">
                   <Calendar className="h-3.5 w-3.5 text-primary" />
-                  <span>{startFormatted} (BST)</span>
+                  <span>{formatDhakaDateTime(b.startAt, locale)} (BST)</span>
                 </p>
               </div>
             </div>
 
             <div className="flex flex-col items-start gap-2 sm:items-end">
-              <span className="text-xl font-bold text-ink">
+              <span className="text-xl font-bold tabular-nums text-ink">
                 {formatPaisa(b.pricePaisa, locale)}
               </span>
               <div className="flex flex-wrap gap-2">

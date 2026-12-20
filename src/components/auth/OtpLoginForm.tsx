@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ArrowRight, KeyRound, ShieldCheck, Smartphone, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -31,16 +32,20 @@ export function OtpLoginForm({ redirectTo }: { redirectTo?: string }) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? t("genericError"));
+        const msg = data.error ?? t("genericError");
+        setError(msg);
+        toast.error(msg);
         return;
       }
       setDevOtp(data.devOtp ?? null);
       if (data.devOtp) {
         setCode(data.devOtp);
       }
+      toast.success("OTP sent!");
       setStep("verify");
     } catch {
       setError(t("genericError"));
+      toast.error(t("genericError"));
     } finally {
       setBusy(false);
     }
@@ -58,10 +63,13 @@ export function OtpLoginForm({ redirectTo }: { redirectTo?: string }) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? t("genericError"));
+        const msg = data.error ?? t("genericError");
+        setError(msg);
+        toast.error(msg);
         return;
       }
 
+      toast.success(`Signed in as ${data.user?.role ?? "customer"}`);
       const role = data.user?.role;
       const target =
         redirectTo ||
@@ -70,6 +78,7 @@ export function OtpLoginForm({ redirectTo }: { redirectTo?: string }) {
       router.refresh();
     } catch {
       setError(t("genericError"));
+      toast.error(t("genericError"));
     } finally {
       setBusy(false);
     }
@@ -77,7 +86,7 @@ export function OtpLoginForm({ redirectTo }: { redirectTo?: string }) {
 
   return (
     <Card className="mx-auto max-w-md p-6 sm:p-8">
-      <div className="mb-5">
+      <div className="mb-6">
         <Badge tone="secondary" className="mb-3">
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
           {t("badge")}
@@ -119,8 +128,24 @@ export function OtpLoginForm({ redirectTo }: { redirectTo?: string }) {
           </Button>
 
           <div className="rounded-2xl border border-border-warm bg-surface-warm/80 p-3.5 text-xs text-ink-muted">
-            <p className="font-semibold text-ink">{t("devHintTitle")}</p>
-            <p className="mt-1">{t("devHintBody")}</p>
+            <p className="font-bold text-ink">{t("devHintTitle")}</p>
+            <p className="mt-1 leading-relaxed">{t("devHintBody")}</p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setPhone("01700000000")}
+                className="rounded-full border border-border-warm bg-surface px-3 py-1 font-semibold text-ink hover:border-primary/40 cursor-pointer"
+              >
+                Admin: 01700000000
+              </button>
+              <button
+                type="button"
+                onClick={() => setPhone("01700000001")}
+                className="rounded-full border border-border-warm bg-surface px-3 py-1 font-semibold text-ink hover:border-secondary/40 cursor-pointer"
+              >
+                Staff: 01700000001
+              </button>
+            </div>
           </div>
         </form>
       ) : (

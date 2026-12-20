@@ -3,8 +3,10 @@
 | Area | Choice |
 |---|---|
 | Framework | Next.js (App Router) + TypeScript |
-| Styling | Tailwind CSS |
-| Languages | next-intl |
+| Styling | Tailwind CSS v4 |
+| UI & Motion | GSAP + Lenis smooth scroll, Radix UI Dialog, Sonner toasts, Lucide icons |
+| Charts | Recharts (Admin Business Analytics) |
+| Languages | next-intl v4 (English & Bangla) |
 | Database | PostgreSQL 18 + Drizzle ORM (`pg`) |
 | Validation | Zod |
 | Auth | Phone OTP + session cookie |

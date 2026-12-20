@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { AlertCircle, ArrowRight } from "lucide-react";
+import { toast } from "sonner";
 import { useRouter } from "@/i18n/navigation";
 import type { RentalMode } from "@/lib/demo-catalog";
 import { Button } from "@/components/ui/Button";
@@ -48,6 +49,7 @@ export function HoldCarButton({
       });
 
       if (res.status === 401) {
+        toast.info("Sign in with your phone OTP to hold this car.");
         const returnPath = `/cars/${carSlug}?route=${encodeURIComponent(routeSlug)}&mode=${mode}&date=${date}&time=${time}`;
         router.push(`/login?next=${encodeURIComponent(returnPath)}`);
         return;
@@ -55,13 +57,19 @@ export function HoldCarButton({
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Slot unavailable. Please choose another car or time.");
+        const msg =
+          data.error ?? "Slot unavailable. Please choose another car or time.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
 
+      toast.success("Car slot locked for 15 minutes!");
       router.push(`/checkout/${data.booking.id}`);
     } catch {
-      setError("Network error while holding this car. Please try again.");
+      const msg = "Network error while holding this car. Please try again.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setBusy(false);
     }

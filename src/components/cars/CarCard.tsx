@@ -17,6 +17,7 @@ interface CarCardProps {
   mode: RentalMode;
   date?: string;
   time?: string;
+  priority?: boolean;
 }
 
 export async function CarCard({
@@ -27,6 +28,7 @@ export async function CarCard({
   mode,
   date,
   time,
+  priority = false,
 }: CarCardProps) {
   const t = await getTranslations("fleet");
 
@@ -38,34 +40,53 @@ export async function CarCard({
   }).toString();
 
   return (
-    <Card interactive className="flex flex-col overflow-hidden">
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface-warm">
+    <Card interactive className="group flex flex-col overflow-hidden">
+      <Link
+        href={`/cars/${car.slug}?${query}`}
+        className="relative block aspect-[16/10] w-full overflow-hidden showroom-stage"
+      >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={car.image}
           alt={getLocalized(car.name, locale)}
-          className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
-          loading="lazy"
+          width={640}
+          height={400}
+          decoding="async"
+          loading={priority ? "eager" : "lazy"}
+          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-ink/35 to-transparent"
         />
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-          <Badge tone="secondary">{t("availableNow")}</Badge>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface/92 px-2.5 py-1 text-[11px] font-bold text-secondary shadow-xs backdrop-blur-sm">
+            <span className="h-1.5 w-1.5 rounded-full bg-secondary" />
+            {t("availableNow")}
+          </span>
           {car.accentBadge && (
             <Badge tone="accent">{getLocalized(car.accentBadge, locale)}</Badge>
           )}
         </div>
-      </div>
+        <div className="absolute bottom-2.5 left-3">
+          <span className="licence-plate">{car.plate}</span>
+        </div>
+      </Link>
 
       <div className="flex flex-1 flex-col p-5">
         <div className="mb-3">
-          <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">
             {getLocalized(car.typeLabel, locale)}
           </p>
-          <h3 className="mt-0.5 text-lg font-bold text-ink">
+          <Link
+            href={`/cars/${car.slug}?${query}`}
+            className="mt-0.5 block text-lg font-bold tracking-tight text-ink transition-colors group-hover:text-primary"
+          >
             {getLocalized(car.name, locale)}
-          </h3>
+          </Link>
         </div>
 
-        <div className="mb-4 flex flex-wrap gap-2 text-xs font-medium text-ink-muted">
+        <div className="mb-5 flex flex-wrap gap-1.5 text-xs font-semibold text-ink-muted">
           <span className="inline-flex items-center gap-1 rounded-xl bg-surface-warm px-2.5 py-1.5 text-ink">
             <Users className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             {t("seats", { count: toLocaleDigits(car.seats, locale) })}
@@ -93,10 +114,10 @@ export async function CarCard({
 
         <div className="mt-auto flex items-end justify-between gap-3 border-t border-border-warm pt-4">
           <div>
-            <p className="text-xs font-medium text-ink-muted">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
               {t("fixedTripPrice")}
             </p>
-            <p className="text-2xl font-bold tracking-tight text-ink">
+            <p className="text-2xl font-bold tabular-nums tracking-tight text-ink">
               {formatPaisa(pricePaisa, locale)}
             </p>
           </div>
@@ -106,7 +127,10 @@ export async function CarCard({
             className={buttonClasses({ variant: "primary", size: "sm" })}
           >
             <span>{t("viewDetails")}</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <ArrowRight
+              className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
           </Link>
         </div>
       </div>

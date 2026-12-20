@@ -8,7 +8,7 @@ import { getCurrentUser } from "@/server/auth/session";
 import { expireOverdueBookings } from "@/server/services/availability";
 import { CustomerBookingsClient } from "@/components/booking/CustomerBookingsClient";
 import { DocumentUploadCard } from "@/components/booking/DocumentUploadCard";
-import { Badge } from "@/components/ui/Badge";
+import { PageCarBanner } from "@/components/automotive/CarMotifs";
 
 export const dynamic = "force-dynamic";
 
@@ -53,15 +53,12 @@ export default async function CustomerBookingsPage({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 sm:py-12">
-      <div>
-        <Badge tone="secondary" className="mb-2">
-          {user.phone}
-        </Badge>
-        <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-          {t("title")}
-        </h1>
-        <p className="mt-1 text-sm text-ink-muted">{t("subtitle")}</p>
-      </div>
+      <PageCarBanner
+        eyebrow={user.phone}
+        eyebrowTone="secondary"
+        title={t("title")}
+        subtitle={t("subtitle")}
+      />
 
       <DocumentUploadCard
         initialDocuments={userDocs.map((d) => ({

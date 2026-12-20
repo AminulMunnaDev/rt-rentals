@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   AlertCircle,
+  CarFront,
   CheckCircle2,
   Clock,
   Lock,
@@ -11,6 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { useRouter } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { formatCountdown, formatPaisa } from "@/lib/format";
@@ -21,6 +23,8 @@ import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
 
 type WalletId = "bkash" | "nagad" | "rocket";
+
+const TOTAL_HOLD_SECONDS = 15 * 60;
 
 interface DummyPaymentGatewayProps {
   bookingId: string;
@@ -48,21 +52,21 @@ const WALLETS: {
     name: "bKash",
     nameBn: "বিকাশ",
     dotColor: "#E2136E",
-    tintClass: "border-[#E2136E]/40 bg-[#FFF0F6]",
+    tintClass: "border-[#E2136E]/50 bg-[#FFF0F6]",
   },
   {
     id: "nagad",
     name: "Nagad",
     nameBn: "নগদ",
     dotColor: "#F6921E",
-    tintClass: "border-[#F6921E]/40 bg-[#FFF7EC]",
+    tintClass: "border-[#F6921E]/50 bg-[#FFF7EC]",
   },
   {
     id: "rocket",
     name: "Rocket",
     nameBn: "রকেট",
     dotColor: "#8C3494",
-    tintClass: "border-[#8C3494]/40 bg-[#FBF2FC]",
+    tintClass: "border-[#8C3494]/50 bg-[#FBF2FC]",
   },
 ];
 
@@ -83,7 +87,7 @@ export function DummyPaymentGateway({
   const t = useTranslations("checkout");
   const router = useRouter();
 
-  const [secondsLeft, setSecondsLeft] = React.useState(15 * 60);
+  const [secondsLeft, setSecondsLeft] = React.useState(TOTAL_HOLD_SECONDS);
   const [pickupAddress, setPickupAddress] = React.useState(
     initialPickupAddress || "House 24, Road 11, Banani, Dhaka"
   );
@@ -116,6 +120,13 @@ export function DummyPaymentGateway({
     };
   }, [holdExpiresAtIso]);
 
+  const progressPct = Math.min(
+    100,
+    Math.max(0, (secondsLeft / TOTAL_HOLD_SECONDS) * 100)
+  );
+  const timerUrgency =
+    secondsLeft <= 120 ? "critical" : secondsLeft <= 300 ? "warning" : "calm";
+
   async function simulateOutcome(outcome: "success" | "failed" | "late") {
     setError(null);
     const parsed = dummyPaymentSchema.safeParse({
@@ -128,7 +139,9 @@ export function DummyPaymentGateway({
     });
 
     if (!parsed.success) {
-      setError(t("validationError"));
+      const msg = t("validationError");
+      setError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -149,9 +162,14 @@ export function DummyPaymentGateway({
         });
         const data = await res.json();
         if (!res.ok) {
-          setError(data.error ?? "Payment failed to process.");
+          const msg = data.error ?? "Payment failed to process.";
+          setError(msg);
+          toast.error(msg);
           setIsProcessing(false);
           return;
+        }
+        if (data.resultStatus === "success") {
+          toast.success("Booking confirmed!");
         }
         const params = new URLSearchParams({
           status: data.resultStatus,
@@ -165,6 +183,7 @@ export function DummyPaymentGateway({
         return;
       } catch {
         setError("Network error contacting payment server.");
+        toast.error("Network error contacting payment server.");
         setIsProcessing(false);
         return;
       }
@@ -180,226 +199,264 @@ export function DummyPaymentGateway({
         amountPaisa: String(pricePaisa),
       });
       router.push(`/payment-result?${params.toString()}`);
-    }, 650);
+    }, 600);
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
-      <div className="space-y-6 lg:col-span-7">
-        <div
-          className={cn(
-            "flex flex-wrap items-center justify-between gap-3 rounded-3xl border px-4 py-3.5 sm:px-5",
-            secondsLeft > 0
-              ? "border-accent/60 bg-accent-soft text-ink"
-              : "border-primary/40 bg-primary-soft text-primary"
-          )}
-        >
-          <div className="flex items-center gap-2.5 text-sm font-semibold">
-            <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{secondsLeft > 0 ? t("holdActive") : t("holdExpired")}</span>
+    <div className="space-y-6">
+      {/* Automotive Highway 3-Step Checkout Track */}
+      <div className="relative overflow-hidden rounded-2xl border border-border-warm bg-ink px-4 py-3.5 text-white shadow-xs">
+        <div className="highway-strip pointer-events-none absolute inset-x-8 top-1/2 h-[2px] -translate-y-1/2 opacity-40" />
+        <div className="relative grid grid-cols-3 gap-2 text-center text-xs font-bold">
+          <div className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-secondary/20 px-2 py-2 text-secondary">
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+            <span>1. Car Locked</span>
           </div>
-          <span className="rounded-xl bg-surface px-3 py-1 text-base font-bold tabular-nums text-ink shadow-xs">
-            {formatCountdown(secondsLeft, locale)}
-          </span>
+          <div className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-2 py-2 text-white shadow-xs">
+            <CarFront className="h-3.5 w-3.5 shrink-0" />
+            <span>2. Wallet Pay</span>
+          </div>
+          <div className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/8 px-2 py-2 text-white/65">
+            <span>3. Keys & Pickup</span>
+          </div>
         </div>
-
-        <Card className="p-5 sm:p-6">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block sm:col-span-2">
-              <span className="mb-1.5 block text-xs font-semibold text-ink-muted">
-                {t("pickupAddressLabel")}
-              </span>
-              <input
-                type="text"
-                value={pickupAddress}
-                onChange={(e) => setPickupAddress(e.target.value)}
-                placeholder={t("pickupAddressPlaceholder")}
-                className="h-12 w-full rounded-2xl border border-border-warm bg-canvas px-4 text-sm font-medium text-ink focus:border-primary focus:bg-surface focus:outline-none"
-              />
-            </label>
-
-            <label className="block sm:col-span-2">
-              <span className="mb-1.5 block text-xs font-semibold text-ink-muted">
-                {t("contactPhoneLabel")}
-              </span>
-              <input
-                type="tel"
-                value={contactPhone}
-                onChange={(e) => setContactPhone(e.target.value)}
-                placeholder="017XXXXXXXX"
-                className="h-12 w-full rounded-2xl border border-border-warm bg-canvas px-4 text-sm font-medium text-ink focus:border-primary focus:bg-surface focus:outline-none"
-              />
-            </label>
-          </div>
-        </Card>
-
-        <Card className="p-5 sm:p-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
-              <Smartphone className="h-5 w-5 text-primary" aria-hidden="true" />
-              {t("walletTitle")}
-            </h2>
-            <Badge tone={isLiveBooking ? "secondary" : "accent"}>
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              {isLiveBooking ? "PostgreSQL Hold Active" : t("eyebrow")}
-            </Badge>
-          </div>
-
-          <div className="mb-5 grid grid-cols-3 gap-2.5 sm:gap-3">
-            {WALLETS.map((item) => {
-              const selected = wallet === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setWallet(item.id)}
-                  className={cn(
-                    "flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl border p-3 text-sm font-bold transition-all cursor-pointer",
-                    selected
-                      ? cn(item.tintClass, "ring-2 ring-ink/15 shadow-xs")
-                      : "border-border-warm bg-canvas text-ink-muted hover:bg-surface-warm hover:text-ink"
-                  )}
-                >
-                  <span className="flex items-center gap-1.5 text-ink">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: item.dotColor }}
-                    />
-                    {locale === "bn" ? item.nameBn : item.name}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold text-ink-muted">
-                {t("walletNumberLabel")}
-              </span>
-              <input
-                type="tel"
-                value={walletNumber}
-                onChange={(e) => setWalletNumber(e.target.value)}
-                className="h-12 w-full rounded-2xl border border-border-warm bg-canvas px-4 text-sm font-medium text-ink focus:border-primary focus:bg-surface focus:outline-none"
-              />
-            </label>
-
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold text-ink-muted">
-                {t("walletPinLabel")}
-              </span>
-              <input
-                type="password"
-                value={walletPin}
-                onChange={(e) => setWalletPin(e.target.value)}
-                maxLength={6}
-                className="h-12 w-full rounded-2xl border border-border-warm bg-canvas px-4 text-sm font-medium tracking-widest text-ink focus:border-primary focus:bg-surface focus:outline-none"
-              />
-            </label>
-          </div>
-
-          <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-sm text-ink-muted">
-            <input
-              type="checkbox"
-              checked={acceptedTerms}
-              onChange={(e) => setAcceptedTerms(e.target.checked)}
-              className="mt-1 h-4 w-4 rounded border-border-warm accent-primary"
-            />
-            <span>{t("acceptTerms")}</span>
-          </label>
-
-          {error && (
-            <div className="mt-4 flex items-start gap-2 rounded-2xl border border-primary/30 bg-primary-soft px-4 py-3 text-sm font-medium text-primary">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div className="mt-6 space-y-2.5">
-            <Button
-              type="button"
-              size="lg"
-              disabled={isProcessing}
-              onClick={() => simulateOutcome("success")}
-              className="w-full"
-            >
-              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-              <span>{isProcessing ? t("processing") : t("paySuccess")}</span>
-            </Button>
-
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={isProcessing}
-                onClick={() => simulateOutcome("failed")}
-                className="w-full"
-              >
-                {t("payFail")}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={isProcessing}
-                onClick={() => simulateOutcome("late")}
-                className="w-full border border-dashed border-border-warm"
-              >
-                {t("payLate")}
-              </Button>
-            </div>
-          </div>
-
-          <p className="mt-4 flex items-start gap-2 rounded-2xl bg-surface-warm p-3 text-xs leading-relaxed text-ink-muted">
-            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-secondary" aria-hidden="true" />
-            <span>{t("demoNotice")}</span>
-          </p>
-        </Card>
       </div>
 
-      <div className="lg:col-span-5">
-        <Card className="p-5 sm:sticky sm:top-24 sm:p-6">
-          <h2 className="mb-4 text-lg font-bold text-ink">{t("summaryTitle")}</h2>
-
-          <dl className="space-y-3 text-sm">
-            <div className="flex items-start justify-between gap-4">
-              <dt className="text-ink-muted">{t("bookingRef")}</dt>
-              <dd className="font-mono font-semibold text-ink">{bookingCode}</dd>
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-6 lg:col-span-7">
+          {/* Hold Timer with Animated Progress Track */}
+          <div
+            className={cn(
+              "overflow-hidden rounded-3xl border",
+              timerUrgency === "critical"
+                ? "border-primary/40 bg-primary-soft text-primary"
+                : timerUrgency === "warning"
+                ? "border-accent/70 bg-accent-soft text-ink"
+                : "border-secondary/30 bg-secondary-soft/75 text-ink"
+            )}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+              <div className="flex items-center gap-2.5 text-sm font-bold">
+                <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{secondsLeft > 0 ? t("holdActive") : t("holdExpired")}</span>
+              </div>
+              <span className="rounded-xl bg-surface px-3.5 py-1 text-base font-bold tabular-nums text-ink shadow-xs">
+                {formatCountdown(secondsLeft, locale)}
+              </span>
             </div>
-            <div className="flex items-start justify-between gap-4">
-              <dt className="text-ink-muted">{t("vehicle")}</dt>
-              <dd className="text-right font-semibold text-ink">{carName}</dd>
+            <div className="h-1.5 w-full bg-ink/8">
+              <div
+                className={cn(
+                  "h-full transition-all duration-1000 ease-linear",
+                  timerUrgency === "critical"
+                    ? "bg-primary"
+                    : timerUrgency === "warning"
+                    ? "bg-accent"
+                    : "bg-secondary"
+                )}
+                style={{ width: `${progressPct}%` }}
+              />
             </div>
-            <div className="flex items-start justify-between gap-4">
-              <dt className="text-ink-muted">{t("route")}</dt>
-              <dd className="text-right font-semibold text-ink">{routeName}</dd>
-            </div>
-            <div className="flex items-start justify-between gap-4">
-              <dt className="text-ink-muted">{t("mode")}</dt>
-              <dd className="font-semibold text-secondary">{modeLabel}</dd>
-            </div>
-            <div className="flex items-start justify-between gap-4">
-              <dt className="text-ink-muted">{t("pickup")}</dt>
-              <dd className="text-right font-semibold text-ink">{pickupSummary}</dd>
-            </div>
-          </dl>
-
-          <div className="mt-5 flex items-center justify-between border-t border-border-warm pt-4">
-            <span className="text-sm font-semibold text-ink-muted">
-              {t("payableNow")}
-            </span>
-            <span className="text-3xl font-bold tracking-tight text-ink">
-              {formatPaisa(pricePaisa, locale)}
-            </span>
           </div>
 
-          <div className="mt-4 flex items-center gap-2 rounded-2xl bg-secondary-soft px-3.5 py-2.5 text-xs font-semibold text-secondary">
-            <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{modeLabel}</span>
-          </div>
-        </Card>
+          <Card className="p-5 sm:p-6">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block sm:col-span-2">
+                <span className="mb-1.5 block text-xs font-semibold text-ink-muted">
+                  {t("pickupAddressLabel")}
+                </span>
+                <input
+                  type="text"
+                  value={pickupAddress}
+                  onChange={(e) => setPickupAddress(e.target.value)}
+                  placeholder={t("pickupAddressPlaceholder")}
+                  className="h-12 w-full rounded-2xl border border-border-warm bg-canvas px-4 text-sm font-medium text-ink focus:border-primary focus:bg-surface focus:outline-none"
+                />
+              </label>
+
+              <label className="block sm:col-span-2">
+                <span className="mb-1.5 block text-xs font-semibold text-ink-muted">
+                  {t("contactPhoneLabel")}
+                </span>
+                <input
+                  type="tel"
+                  value={contactPhone}
+                  onChange={(e) => setContactPhone(e.target.value)}
+                  placeholder="017XXXXXXXX"
+                  className="h-12 w-full rounded-2xl border border-border-warm bg-canvas px-4 text-sm font-medium text-ink focus:border-primary focus:bg-surface focus:outline-none"
+                />
+              </label>
+            </div>
+          </Card>
+
+          <Card className="p-5 sm:p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
+                <Smartphone className="h-5 w-5 text-primary" aria-hidden="true" />
+                {t("walletTitle")}
+              </h2>
+              <Badge tone={isLiveBooking ? "secondary" : "accent"}>
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                {isLiveBooking ? "PostgreSQL Hold Active" : t("eyebrow")}
+              </Badge>
+            </div>
+
+            <div className="mb-5 grid grid-cols-3 gap-2.5 sm:gap-3">
+              {WALLETS.map((item) => {
+                const selected = wallet === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setWallet(item.id)}
+                    className={cn(
+                      "flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl border p-3 text-sm font-bold transition-all cursor-pointer",
+                      selected
+                        ? cn(item.tintClass, "ring-2 ring-ink/15 shadow-xs")
+                        : "border-border-warm bg-canvas text-ink-muted hover:bg-surface-warm hover:text-ink"
+                    )}
+                  >
+                    <span className="flex items-center gap-1.5 text-ink">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: item.dotColor }}
+                      />
+                      {locale === "bn" ? item.nameBn : item.name}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-semibold text-ink-muted">
+                  {t("walletNumberLabel")}
+                </span>
+                <input
+                  type="tel"
+                  value={walletNumber}
+                  onChange={(e) => setWalletNumber(e.target.value)}
+                  className="h-12 w-full rounded-2xl border border-border-warm bg-canvas px-4 text-sm font-medium text-ink focus:border-primary focus:bg-surface focus:outline-none"
+                />
+              </label>
+
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-semibold text-ink-muted">
+                  {t("walletPinLabel")}
+                </span>
+                <input
+                  type="password"
+                  value={walletPin}
+                  onChange={(e) => setWalletPin(e.target.value)}
+                  maxLength={6}
+                  className="h-12 w-full rounded-2xl border border-border-warm bg-canvas px-4 text-sm font-medium tracking-widest text-ink focus:border-primary focus:bg-surface focus:outline-none"
+                />
+              </label>
+            </div>
+
+            <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-sm text-ink-muted">
+              <input
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                className="mt-1 h-4 w-4 rounded border-border-warm accent-primary"
+              />
+              <span>{t("acceptTerms")}</span>
+            </label>
+
+            {error && (
+              <div className="mt-4 flex items-start gap-2 rounded-2xl border border-primary/30 bg-primary-soft px-4 py-3 text-sm font-medium text-primary">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <div className="mt-6 space-y-2.5">
+              <Button
+                type="button"
+                size="lg"
+                disabled={isProcessing}
+                onClick={() => simulateOutcome("success")}
+                className="w-full"
+              >
+                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                <span>{isProcessing ? t("processing") : t("paySuccess")}</span>
+              </Button>
+
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isProcessing}
+                  onClick={() => simulateOutcome("failed")}
+                  className="w-full"
+                >
+                  {t("payFail")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={isProcessing}
+                  onClick={() => simulateOutcome("late")}
+                  className="w-full border border-dashed border-border-warm"
+                >
+                  {t("payLate")}
+                </Button>
+              </div>
+            </div>
+
+            <p className="mt-4 flex items-start gap-2 rounded-2xl bg-surface-warm p-3 text-xs leading-relaxed text-ink-muted">
+              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-secondary" aria-hidden="true" />
+              <span>{t("demoNotice")}</span>
+            </p>
+          </Card>
+        </div>
+
+        <div className="lg:col-span-5">
+          <Card className="p-5 sm:sticky sm:top-24 sm:p-6">
+            <h2 className="mb-4 text-lg font-bold text-ink">{t("summaryTitle")}</h2>
+
+            <dl className="space-y-3 text-sm">
+              <div className="flex items-start justify-between gap-4">
+                <dt className="text-ink-muted">{t("bookingRef")}</dt>
+                <dd className="font-mono font-semibold text-ink">{bookingCode}</dd>
+              </div>
+              <div className="flex items-start justify-between gap-4">
+                <dt className="text-ink-muted">{t("vehicle")}</dt>
+                <dd className="text-right font-semibold text-ink">{carName}</dd>
+              </div>
+              <div className="flex items-start justify-between gap-4">
+                <dt className="text-ink-muted">{t("route")}</dt>
+                <dd className="text-right font-semibold text-ink">{routeName}</dd>
+              </div>
+              <div className="flex items-start justify-between gap-4">
+                <dt className="text-ink-muted">{t("mode")}</dt>
+                <dd className="font-semibold text-secondary">{modeLabel}</dd>
+              </div>
+              <div className="flex items-start justify-between gap-4">
+                <dt className="text-ink-muted">{t("pickup")}</dt>
+                <dd className="text-right font-semibold text-ink">{pickupSummary}</dd>
+              </div>
+            </dl>
+
+            <div className="mt-5 flex items-center justify-between border-t border-border-warm pt-4">
+              <span className="text-sm font-semibold text-ink-muted">
+                {t("payableNow")}
+              </span>
+              <span className="text-3xl font-bold tabular-nums tracking-tight text-ink">
+                {formatPaisa(pricePaisa, locale)}
+              </span>
+            </div>
+
+            <div className="mt-4 flex items-center gap-2 rounded-2xl bg-secondary-soft px-3.5 py-2.5 text-xs font-semibold text-secondary">
+              <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{modeLabel}</span>
+            </div>
+          </Card>
+        </div>
       </div>
     </div>
   );
