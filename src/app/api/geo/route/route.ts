@@ -3,6 +3,16 @@ import {
   estimateDurationMinutes,
   estimateRoadDistanceKm,
 } from "@/lib/bangladesh-places";
+import { CACHE_KEYS, cacheGetOrSet } from "@/server/lib/redis";
+
+const GEO_ROUTE_TTL_SECONDS = 60 * 60 * 12; // 12 hours
+
+interface RoutePayload {
+  distanceKm: number;
+  durationMinutes: number;
+  coordinates: [number, number][];
+  source: "osrm" | "estimate";
+}
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -30,59 +40,70 @@ export async function GET(request: Request) {
     [toLat, toLng],
   ];
 
-  try {
-    const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${fromLng},${fromLat};${toLng},${toLat}?overview=full&geometries=geojson`;
-    const res = await fetch(osrmUrl, {
-      signal: AbortSignal.timeout(4500),
-      headers: { "User-Agent": "RT-Rentals-BD/1.0" },
-    });
+  const { value, cacheStatus } = await cacheGetOrSet<RoutePayload>(
+    CACHE_KEYS.geoRoute(fromLat, fromLng, toLat, toLng),
+    GEO_ROUTE_TTL_SECONDS,
+    async () => {
+      try {
+        const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${fromLng},${fromLat};${toLng},${toLat}?overview=full&geometries=geojson`;
+        const res = await fetch(osrmUrl, {
+          signal: AbortSignal.timeout(4500),
+          headers: { "User-Agent": "RT-Rentals-BD/1.0" },
+        });
 
-    if (!res.ok) {
-      return NextResponse.json({
-        distanceKm: fallbackKm,
-        durationMinutes: fallbackMins,
-        coordinates: fallbackCoords,
-        source: "estimate",
-      });
-    }
+        if (!res.ok) {
+          return {
+            distanceKm: fallbackKm,
+            durationMinutes: fallbackMins,
+            coordinates: fallbackCoords,
+            source: "estimate",
+          };
+        }
 
-    const data = (await res.json()) as {
-      routes?: {
-        distance: number;
-        duration: number;
-        geometry?: { coordinates?: [number, number][] };
-      }[];
-    };
+        const data = (await res.json()) as {
+          routes?: {
+            distance: number;
+            duration: number;
+            geometry?: { coordinates?: [number, number][] };
+          }[];
+        };
 
-    const best = data.routes?.[0];
-    if (!best) {
-      return NextResponse.json({
-        distanceKm: fallbackKm,
-        durationMinutes: fallbackMins,
-        coordinates: fallbackCoords,
-        source: "estimate",
-      });
-    }
+        const best = data.routes?.[0];
+        if (!best) {
+          return {
+            distanceKm: fallbackKm,
+            durationMinutes: fallbackMins,
+            coordinates: fallbackCoords,
+            source: "estimate",
+          };
+        }
 
-    const distanceKm = Math.max(1, Math.round(best.distance / 1000));
-    const durationMinutes = Math.max(30, Math.round(best.duration / 60));
-    // OSRM returns [lng, lat] -> convert to Leaflet [lat, lng]
-    const coordinates: [number, number][] =
-      best.geometry?.coordinates?.map(([lng, lat]) => [lat, lng]) ??
-      fallbackCoords;
+        const distanceKm = Math.max(1, Math.round(best.distance / 1000));
+        const durationMinutes = Math.max(30, Math.round(best.duration / 60));
+        // OSRM returns [lng, lat] -> convert to Leaflet [lat, lng]
+        const coordinates: [number, number][] =
+          best.geometry?.coordinates?.map(([lng, lat]) => [lat, lng]) ??
+          fallbackCoords;
 
-    return NextResponse.json({
-      distanceKm,
-      durationMinutes,
-      coordinates,
-      source: "osrm",
-    });
-  } catch {
-    return NextResponse.json({
-      distanceKm: fallbackKm,
-      durationMinutes: fallbackMins,
-      coordinates: fallbackCoords,
-      source: "estimate",
-    });
-  }
+        return {
+          distanceKm,
+          durationMinutes,
+          coordinates,
+          source: "osrm",
+        };
+      } catch {
+        return {
+          distanceKm: fallbackKm,
+          durationMinutes: fallbackMins,
+          coordinates: fallbackCoords,
+          source: "estimate",
+        };
+      }
+    },
+    (result) => result.source === "osrm"
+  );
+
+  return NextResponse.json(value, {
+    headers: { "X-Cache": cacheStatus },
+  });
 }

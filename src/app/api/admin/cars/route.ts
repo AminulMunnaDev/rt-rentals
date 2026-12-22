@@ -3,6 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { cars } from "@/server/db/schema";
 import { getDb } from "@/server/lib/db";
+import { CACHE_KEYS, cacheDel } from "@/server/lib/redis";
 import { requireRole } from "@/server/auth/session";
 
 const createCarSchema = z.object({
@@ -92,6 +93,7 @@ export async function POST(request: Request) {
       })
       .returning();
 
+    await cacheDel(CACHE_KEYS.PUBLIC_CATALOG, CACHE_KEYS.ADMIN_ANALYTICS);
     return NextResponse.json({ car: created }, { status: 201 });
   } catch (err) {
     console.error("POST /api/admin/cars failed:", err);
@@ -132,6 +134,7 @@ export async function PATCH(request: Request) {
     .where(eq(cars.id, parsed.data.id))
     .returning();
 
+  await cacheDel(CACHE_KEYS.PUBLIC_CATALOG, CACHE_KEYS.ADMIN_ANALYTICS);
   return NextResponse.json({ car: updated });
 }
 
@@ -149,5 +152,6 @@ export async function DELETE(request: Request) {
 
   const db = getDb();
   await db.delete(cars).where(eq(cars.id, id));
+  await cacheDel(CACHE_KEYS.PUBLIC_CATALOG, CACHE_KEYS.ADMIN_ANALYTICS);
   return NextResponse.json({ ok: true });
 }

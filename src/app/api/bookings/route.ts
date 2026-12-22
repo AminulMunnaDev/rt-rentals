@@ -3,6 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { bookings, cars, routes } from "@/server/db/schema";
 import { getDb } from "@/server/lib/db";
+import { CACHE_KEYS, cacheDel } from "@/server/lib/redis";
 import { getCurrentUser } from "@/server/auth/session";
 import {
   BookingError,
@@ -101,6 +102,7 @@ export async function POST(request: Request) {
       contactPhone: parsed.data.contactPhone ?? user.phone,
     });
 
+    await cacheDel(CACHE_KEYS.ADMIN_ANALYTICS);
     return NextResponse.json({ booking }, { status: 201 });
   } catch (err) {
     if (err instanceof SlotConflictError) {

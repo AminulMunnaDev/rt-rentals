@@ -1,6 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { cars, routePrices, routes } from "@/server/db/schema";
 import { getDb, isDatabaseConfigured } from "@/server/lib/db";
+import { CACHE_KEYS, cacheGetOrSet } from "@/server/lib/redis";
 import {
   DEMO_CARS,
   DEMO_ROUTES,
@@ -103,70 +104,81 @@ function getFallbackSnapshot(): CatalogSnapshot {
   };
 }
 
+const PUBLIC_CATALOG_TTL_SECONDS = 300; // 5 minutes
+
 export async function getPublicCatalog(): Promise<CatalogSnapshot> {
   if (!isDatabaseConfigured()) {
     return getFallbackSnapshot();
   }
 
-  try {
-    const db = getDb();
-    const [dbRoutes, dbCars, dbPrices] = await Promise.all([
-      db
-        .select()
-        .from(routes)
-        .where(eq(routes.active, true))
-        .orderBy(asc(routes.createdAt)),
-      db
-        .select()
-        .from(cars)
-        .where(eq(cars.active, true))
-        .orderBy(asc(cars.createdAt)),
-      db.select().from(routePrices),
-    ]);
+  const { value } = await cacheGetOrSet<CatalogSnapshot>(
+    CACHE_KEYS.PUBLIC_CATALOG,
+    PUBLIC_CATALOG_TTL_SECONDS,
+    async () => {
+      try {
+        const db = getDb();
+        const [dbRoutes, dbCars, dbPrices] = await Promise.all([
+          db
+            .select()
+            .from(routes)
+            .where(eq(routes.active, true))
+            .orderBy(asc(routes.createdAt)),
+          db
+            .select()
+            .from(cars)
+            .where(eq(cars.active, true))
+            .orderBy(asc(cars.createdAt)),
+          db.select().from(routePrices),
+        ]);
 
-    return {
-      routes: dbRoutes.map((r) => ({
-        id: r.id,
-        slug: r.slug,
-        name: r.name,
-        subtitle: r.subtitle,
-        tag: r.tag,
-        durationMinutes: r.durationMinutes,
-        distanceKm: r.distanceKm,
-        popular: r.popular,
-        active: r.active,
-      })),
-      cars: dbCars.map((c) => ({
-        id: c.id,
-        slug: c.slug,
-        name: c.name,
-        type: c.type,
-        typeLabel: c.typeLabel,
-        plate: c.plate,
-        seats: c.seats,
-        luggage: c.luggage,
-        transmission: c.transmission,
-        fuelType: c.fuelType,
-        image: c.images[0] ?? "/images/car-sedan.jpg",
-        images: c.images,
-        modes: ["with_driver"],
-        perKmPaisa: c.perKmPaisa,
-        minFarePaisa: c.minFarePaisa,
-        accentBadge: c.accentBadge ?? null,
-        active: c.active,
-      })),
-      prices: dbPrices.map((p) => ({
-        routeId: p.routeId,
-        carType: p.carType,
-        mode: p.mode,
-        pricePaisa: p.pricePaisa,
-      })),
-      source: "postgres",
-    };
-  } catch (err) {
-    console.error("Failed to query PostgreSQL catalog, falling back:", err);
-    return getFallbackSnapshot();
-  }
+        return {
+          routes: dbRoutes.map((r) => ({
+            id: r.id,
+            slug: r.slug,
+            name: r.name,
+            subtitle: r.subtitle,
+            tag: r.tag,
+            durationMinutes: r.durationMinutes,
+            distanceKm: r.distanceKm,
+            popular: r.popular,
+            active: r.active,
+          })),
+          cars: dbCars.map((c) => ({
+            id: c.id,
+            slug: c.slug,
+            name: c.name,
+            type: c.type,
+            typeLabel: c.typeLabel,
+            plate: c.plate,
+            seats: c.seats,
+            luggage: c.luggage,
+            transmission: c.transmission,
+            fuelType: c.fuelType,
+            image: c.images[0] ?? "/images/car-sedan.jpg",
+            images: c.images,
+            modes: ["with_driver"],
+            perKmPaisa: c.perKmPaisa,
+            minFarePaisa: c.minFarePaisa,
+            accentBadge: c.accentBadge ?? null,
+            active: c.active,
+          })),
+          prices: dbPrices.map((p) => ({
+            routeId: p.routeId,
+            carType: p.carType,
+            mode: p.mode,
+            pricePaisa: p.pricePaisa,
+          })),
+          source: "postgres",
+        };
+      } catch (err) {
+        console.error("Failed to query PostgreSQL catalog, falling back:", err);
+        return getFallbackSnapshot();
+      }
+    },
+    (snapshot) => snapshot.source === "postgres"
+  );
+
+  return value;
 }
 
 export function resolvePricePaisa(

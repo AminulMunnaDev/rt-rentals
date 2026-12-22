@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { bookings, carSlots, driverSlots, payments, refunds } from "@/server/db/schema";
 import { getDb } from "@/server/lib/db";
+import { CACHE_KEYS, cacheDel } from "@/server/lib/redis";
 import { getCurrentUser } from "@/server/auth/session";
 
 export async function POST(
@@ -44,6 +45,7 @@ export async function POST(
       await tx.delete(carSlots).where(eq(carSlots.bookingId, booking.id));
       await tx.delete(driverSlots).where(eq(driverSlots.bookingId, booking.id));
     });
+    await cacheDel(CACHE_KEYS.ADMIN_ANALYTICS);
     return NextResponse.json({ ok: true, status: "cancelled" });
   }
 
@@ -77,6 +79,7 @@ export async function POST(
     }
   }
 
+  await cacheDel(CACHE_KEYS.ADMIN_ANALYTICS);
   return NextResponse.json({
     ok: true,
     status: "cancellation_requested",

@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { checkDatabaseHealth } from "@/server/lib/db";
+import { checkRedisHealth } from "@/server/lib/redis";
 
 export async function GET() {
-  const db = await checkDatabaseHealth();
+  const [db, redis] = await Promise.all([
+    checkDatabaseHealth(),
+    checkRedisHealth(),
+  ]);
+
   return NextResponse.json(
     {
       status: db.connected || !db.configured ? "ok" : "degraded",
@@ -11,6 +16,14 @@ export async function GET() {
         : db.configured
         ? "unreachable"
         : "not_configured",
+      redis: redis.connected
+        ? "connected"
+        : redis.configured
+        ? "unreachable"
+        : "not_configured",
+      ...(typeof redis.latencyMs === "number"
+        ? { redisLatencyMs: redis.latencyMs }
+        : {}),
       timeZone: "Asia/Dhaka",
       timestamp: new Date().toISOString(),
     },

@@ -1,8 +1,9 @@
 # RT Rentals — Build Progress Log
 
-Last updated: December 20, 2026
+Last updated: December 23, 2026
 
 ## Latest Product Update (Chauffeur-Only + Interactive Map + Per-KM Pricing + Minimal Redesign)
+- **Redis Caching & Rate Limiting (`ioredis`, `src/server/lib/redis.ts`):** Connected to local Redis (`REDIS_URL`) with graceful fallback. Caches `/api/geo/search` (24h), `/api/geo/reverse` (24h), `/api/geo/route` OSRM polylines (12h), `getPublicCatalog()` (5m, auto-invalidated on Admin car edits), and Admin analytics (60s), plus atomic phone+IP OTP rate limiting (`5/15m` phone, `15/15m` IP) and live `/api/health` Redis reporting.
 - **Chauffeur-Driven Only:** Removed all self-drive toggles, badges, mode switchers, and self-drive customer document steps across storefront, checkout, bookings, and Admin car forms.
 - **Interactive Departure → Destination Map on Home (`/`):** Built with Leaflet + OpenStreetMap (`/api/geo/search`, `/api/geo/reverse`, `/api/geo/route` via Nominatim & OSRM). Includes mouse-wheel scroll zoom, `+`/`−` zoom buttons, Fit Route recenter button, and a **Full-Screen Map Picker** modal so users can search or pin Departure (`A`) and Destination (`B`) accurately (e.g. **Dhaka → Pakundia**).
 - **Dedicated Browse Cars & Car Info (`/cars`, `/cars/[id]`):** Exploring cars shows pure vehicle information (specs, plate, AC, transmission, fuel, seating, luggage, `৳/km` rate, and minimum fare) with zero destination clutter. Once a route is chosen on the Home map (or via `Choose Route on Map to Book` from a car page), the booking screen switches cleanly to the selected Departure → Destination fare breakdown and 15-minute slot hold.
@@ -38,9 +39,9 @@ Last updated: December 20, 2026
 - **Bilingual English & Bangla (`next-intl` v4):** Complete translations in `src/messages/en.json` and `src/messages/bn.json` with Hind Siliguri font and Bangla numeral formatting (`৳৩,০২০`).
 - **Focused Minimal Visual Language:**
   - Calm palette (`#FAFAF8` canvas, `#FFFFFF` cards, `#181A20` ink, `#FF5A36` coral CTA, `#0F9D8A` confirmation teal) with generous margins and padding and zero decorative clutter.
-  - **Minimal Home (`/`):** Clean hero + `HomeTripSearch` (quick route chips including `Dhaka → Pakundia`), 4-car fleet overview with `৳/km` rates, and a concise 3-step booking strip.
-  - **Interactive Route Map Search (`/cars`):** `RouteMapPlanner` + dynamic Leaflet `RouteLeafletMap` supporting both place search/select (`LocationInput`) and direct map click/drag pinning with reverse-geocoded place names, OSRM road polyline, distance/ETA display, and live per-km fare calculation (excluding highway/bridge tolls).
-  - **Clean Single-Row Navbar (`ModernNavbar.tsx`):** Focused links (`Home`, `Search & Map`, `My Bookings`, `Admin`), language switcher (`EN / বাংলা`), and account button.
+  - **Minimal Home (`/`):** Clean hero + full interactive `RouteMapPlanner` (quick route chips including `Dhaka → Pakundia`, scroll-wheel zoom, `+`/`−` zoom buttons, Fit Route, and Full-Screen Map Picker modal), 4-car fleet overview with `৳/km` rates, and a concise 3-step booking strip.
+  - **Dedicated Browse Cars (`/cars`) & Car Info (`/cars/[id]`):** Exploring cars shows pure vehicle specs (plate, Dual-Zone AC, seats, luggage, transmission, fuel, `৳/km` rate, min fare) with zero destination clutter; once a route is picked on the Home map, it switches seamlessly to route-priced booking & 15-minute slot hold.
+  - **Clean Single-Row Navbar (`ModernNavbar.tsx`):** Focused links (`Route Map`, `Browse Cars`, `Trip Terms`, `My Bookings`, `Admin`), language switcher (`EN / বাংলা`), and account button.
   - **GSAP + Lenis Motion** (`SmoothScrollProvider.tsx`, `MotionPrimitives.tsx`) with subtle 2px top progress bar, respecting `prefers-reduced-motion`.
   - **Performance Optimized Media:** Logo reduced from 4.16 MB → 152 KB, favicon 4.16 MB → 42 KB, fleet images ~500 KB → ~45 KB each (27× total reduction).
 - **Full Customer Pages:** Home (`/`), Interactive Map Search (`/cars`), Chauffeur-Only Car Details (`/cars/[id]` with per-km fare breakdown excluding tolls), Checkout (`/checkout/[bookingId]`), Payment Result (`/payment-result`), My Bookings (`/bookings`), Live Trip Tracker & Receipt (`/bookings/[id]`), Terms (`/terms`), Privacy (`/privacy`), Refund Policy (`/refund-policy`), custom 404 & Error screens.
@@ -57,10 +58,10 @@ Last updated: December 20, 2026
 - **Operations Tabs:** Bookings & Refunds (driver assignment with `driver_slots` unique lock, trip handover/completion, Admin refund approval), Fleet Cars CRUD (with real image uploads via `/api/admin/upload` and per-km `৳/km` + minimum fare editing), Drivers CRUD, and Admin Team/Staff role management (`/api/admin/staff`).
 
 ### 6. Verification Status
-- Unit tests (`npm test`): **13/13 passing** (`format`, `pricing`, `auth/session`, `slots`, `analytics`).
+- Unit tests (`npm test`): **15/15 passing** (`format`, `pricing`, `auth/session`, `redis`, `slots`, `analytics`).
 - Typecheck (`npm run typecheck`) & ESLint (`npm run lint`): **0 errors / 0 warnings**.
-- Production build (`npm run build`): verified clean.
-- Concurrency proof: Simultaneous `POST /api/bookings` for one car verified **`[201, 409]`** against PostgreSQL 18.
+- Production build (`npm run build`): verified clean (37 routes).
+- Live smoke test: `/api/health` verified PostgreSQL `connected` + Redis `connected` (1ms), `/api/geo/route` confirmed **`X-Cache: hit`** on repeat requests, and simultaneous `POST /api/bookings` verified **`[201, 409]`** against PostgreSQL 18.
 
 ## Remaining for Production Launch
 1. Plug in real SSLCommerz / bKash / Nagad merchant credentials and live gateway callback verification (Phase 4).
