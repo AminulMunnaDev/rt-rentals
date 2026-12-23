@@ -9,7 +9,7 @@ export function Card({ interactive = false, className, ...props }: CardProps) {
   return (
     <div
       className={cn(
-        "tactile-card rounded-3xl",
+        "tactile-card rounded-2xl",
         interactive && "tactile-card-interactive",
         className
       )}

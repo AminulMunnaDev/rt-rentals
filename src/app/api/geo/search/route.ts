@@ -33,6 +33,8 @@ export async function GET(request: Request) {
         url.searchParams.set("q", q);
         url.searchParams.set("format", "jsonv2");
         url.searchParams.set("countrycodes", "bd");
+        url.searchParams.set("viewbox", "87.95,26.75,92.75,20.55");
+        url.searchParams.set("bounded", "1");
         url.searchParams.set("limit", "6");
         url.searchParams.set("addressdetails", "1");
 

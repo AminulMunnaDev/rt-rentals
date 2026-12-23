@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Hind_Siliguri } from "next/font/google";
+import { Hind_Siliguri, Plus_Jakarta_Sans } from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
@@ -9,8 +9,15 @@ import { Footer } from "@/components/layout/Footer";
 import { SmoothScrollProvider } from "@/components/motion/SmoothScrollProvider";
 import "@/app/globals.css";
 
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-jakarta",
+  display: "swap",
+});
+
 const hindSiliguri = Hind_Siliguri({
-  subsets: ["latin", "bengali"],
+  subsets: ["bengali"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-hind-siliguri",
   display: "swap",
@@ -43,7 +50,13 @@ export default async function LocaleLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale} className={hindSiliguri.variable}>
+    <html
+      lang={locale}
+      className={`${plusJakarta.variable} ${hindSiliguri.variable}`}
+    >
+      <head>
+        <link rel="preconnect" href="https://tile.openstreetmap.org" />
+      </head>
       <body className="flex min-h-screen flex-col bg-canvas text-ink antialiased">
         <NextIntlClientProvider messages={messages}>
           <SmoothScrollProvider>

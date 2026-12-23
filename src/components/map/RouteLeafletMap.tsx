@@ -17,6 +17,20 @@ interface RouteLeafletMapProps {
   onMapPick: (mode: "departure" | "destination", lat: number, lng: number) => void;
 }
 
+// Hard geographic lock to Bangladesh (Tetulia to Teknaf, Satkhira to Bandarban)
+const BD_MIN_LAT = 20.55;
+const BD_MAX_LAT = 26.75;
+const BD_MIN_LNG = 87.95;
+const BD_MAX_LNG = 92.75;
+const BD_BOUNDS = L.latLngBounds([BD_MIN_LAT, BD_MIN_LNG], [BD_MAX_LAT, BD_MAX_LNG]);
+
+function clampToBangladesh(lat: number, lng: number): [number, number] {
+  return [
+    Math.min(BD_MAX_LAT, Math.max(BD_MIN_LAT, lat)),
+    Math.min(BD_MAX_LNG, Math.max(BD_MIN_LNG, lng)),
+  ];
+}
+
 function createPinIcon(label: "A" | "B", bg: string) {
   return L.divIcon({
     className: "",
@@ -60,8 +74,12 @@ export function RouteLeafletMap({
     if (!el || mapRef.current) return;
 
     const map = L.map(el, {
-      center: [23.95, 90.5],
+      center: [23.85, 90.45],
       zoom: 9,
+      minZoom: 7,
+      maxZoom: 18,
+      maxBounds: BD_BOUNDS,
+      maxBoundsViscosity: 1.0,
       zoomControl: false,
       scrollWheelZoom: true,
       wheelDebounceTime: 60,
@@ -70,31 +88,39 @@ export function RouteLeafletMap({
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap",
-      maxZoom: 19,
+      minZoom: 7,
+      maxZoom: 18,
+      bounds: BD_BOUNDS,
+      noWrap: true,
     }).addTo(map);
 
     map.on("click", (e: L.LeafletMouseEvent) => {
-      onMapPickRef.current(pinModeRef.current, e.latlng.lat, e.latlng.lng);
+      const [lat, lng] = clampToBangladesh(e.latlng.lat, e.latlng.lng);
+      onMapPickRef.current(pinModeRef.current, lat, lng);
     });
 
     const fromMarker = L.marker([departure.lat, departure.lng], {
       draggable: true,
-      icon: createPinIcon("A", "#0F9D8A"),
+      icon: createPinIcon("A", "#0E7C6B"),
     }).addTo(map);
 
     fromMarker.on("dragend", () => {
       const pos = fromMarker.getLatLng();
-      onMapPickRef.current("departure", pos.lat, pos.lng);
+      const [lat, lng] = clampToBangladesh(pos.lat, pos.lng);
+      fromMarker.setLatLng([lat, lng]);
+      onMapPickRef.current("departure", lat, lng);
     });
 
     const toMarker = L.marker([destination.lat, destination.lng], {
       draggable: true,
-      icon: createPinIcon("B", "#FF5A36"),
+      icon: createPinIcon("B", "#D94426"),
     }).addTo(map);
 
     toMarker.on("dragend", () => {
       const pos = toMarker.getLatLng();
-      onMapPickRef.current("destination", pos.lat, pos.lng);
+      const [lat, lng] = clampToBangladesh(pos.lat, pos.lng);
+      toMarker.setLatLng([lat, lng]);
+      onMapPickRef.current("destination", lat, lng);
     });
 
     const polyline = L.polyline(
@@ -103,7 +129,7 @@ export function RouteLeafletMap({
         [destination.lat, destination.lng],
       ],
       {
-        color: "#FF5A36",
+        color: "#D94426",
         weight: 4.5,
         opacity: 0.9,
         lineJoin: "round",

@@ -12,19 +12,19 @@ export function buttonClasses({
   className,
 }: Pick<ButtonProps, "variant" | "size" | "className">) {
   return cn(
-    "inline-flex items-center justify-center gap-2 font-semibold rounded-2xl transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+    "inline-flex items-center justify-center gap-2 font-semibold rounded-xl transition-all duration-150 active:scale-[0.985] disabled:opacity-50 disabled:pointer-events-none cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
     variant === "primary" &&
-      "bg-primary text-white hover:bg-primary-hover shadow-[0_6px_18px_-6px_rgba(255,90,54,0.55)] hover:shadow-[0_10px_24px_-6px_rgba(255,90,54,0.65)]",
+      "bg-primary text-white hover:bg-primary-hover shadow-[0_1px_2px_rgba(20,23,28,0.12),0_4px_12px_-4px_rgba(217,68,38,0.42)]",
     variant === "secondary" &&
-      "bg-secondary text-white hover:bg-secondary-hover shadow-[0_6px_18px_-6px_rgba(15,157,138,0.45)]",
+      "bg-secondary text-white hover:bg-secondary-hover shadow-[0_1px_2px_rgba(20,23,28,0.12),0_4px_12px_-4px_rgba(14,124,107,0.36)]",
     variant === "accent" &&
-      "bg-accent text-ink hover:brightness-95 shadow-[0_6px_18px_-6px_rgba(255,197,50,0.55)]",
+      "bg-accent text-ink hover:brightness-95 shadow-2xs",
     variant === "outline" &&
-      "bg-surface text-ink border border-border-warm hover:border-ink/25 hover:bg-surface-warm",
+      "bg-surface text-ink border border-border-warm hover:border-border-strong hover:bg-canvas",
     variant === "ghost" && "bg-transparent text-ink hover:bg-surface-warm",
     size === "sm" && "min-h-10 px-4 text-sm",
-    size === "md" && "min-h-12 px-5 text-base",
-    size === "lg" && "min-h-13 px-6 text-base",
+    size === "md" && "min-h-11 px-5 text-sm",
+    size === "lg" && "min-h-12 px-6 text-base",
     className
   );
 }

@@ -105,16 +105,16 @@ export function ModernNavbar({ labels, user }: ModernNavbarProps) {
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 transition-all duration-300",
-        scrolled ? "px-4 pt-3 sm:px-6" : "px-0 pt-0"
+        "sticky top-0 z-40 transition-all duration-250",
+        scrolled ? "px-3 pt-2.5 sm:px-5" : "px-0 pt-0"
       )}
     >
       <div
         className={cn(
-          "mx-auto transition-all duration-300",
+          "mx-auto transition-all duration-250",
           scrolled
-            ? "max-w-6xl rounded-full border border-border-warm bg-surface/94 px-5 py-2.5 shadow-[0_12px_32px_-14px_rgba(24,26,32,0.16)] backdrop-blur-xl sm:px-6"
-            : "max-w-full border-b border-border-warm bg-surface/90 px-5 py-3.5 backdrop-blur-md sm:px-8"
+            ? "max-w-6xl rounded-2xl border border-border-warm bg-surface/94 px-5 py-2.5 shadow-[0_10px_28px_-14px_rgba(20,23,28,0.16)] backdrop-blur-xl sm:px-6"
+            : "max-w-full border-b border-border-warm bg-surface/92 px-5 py-3 backdrop-blur-md sm:px-8"
         )}
       >
         <div
@@ -158,10 +158,10 @@ export function ModernNavbar({ labels, user }: ModernNavbarProps) {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors",
+                    "whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors",
                     active
-                      ? "bg-surface-warm text-primary"
-                      : "text-ink-muted hover:bg-surface-warm/70 hover:text-ink"
+                      ? "bg-surface-warm text-ink"
+                      : "text-ink-muted hover:bg-surface-warm/60 hover:text-ink"
                   )}
                 >
                   {item.label}

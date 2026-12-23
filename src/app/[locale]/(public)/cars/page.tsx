@@ -1,4 +1,4 @@
-import { Calendar, CarFront, MapPin, Navigation, UserCheck } from "lucide-react";
+import { Calendar, CarFront, MapPin, Navigation } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
@@ -139,27 +139,24 @@ export default async function CarsPage({
       {/* Clean Dedicated Fleet Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary-soft px-3 py-1 text-xs font-bold text-secondary">
-            <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>
-              {appLocale === "bn"
-                ? "শুধুমাত্র ড্রাইভারসহ ফ্লিট"
-                : "Chauffeur-Driven Fleet Only"}
-            </span>
-          </span>
-          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+            {appLocale === "bn"
+              ? "ড্রাইভারসহ ফ্লিট • প্রতি কিমি ভাড়া"
+              : "Chauffeur-Driven Fleet"}
+          </p>
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-ink sm:text-3xl">
             {hasCustomRoute
               ? appLocale === "bn"
                 ? "আপনার রুটের জন্য উপলব্ধ গাড়ি"
                 : "Available Cars for Your Route"
               : appLocale === "bn"
               ? "আমাদের সব গাড়ি দেখুন"
-              : "Browse Our Cars"}
+              : "Explore Our Vehicles"}
           </h1>
           <p className="text-sm text-ink-muted">
             {appLocale === "bn"
-              ? "প্রতিটি গাড়ির প্রতি কিলোমিটার ভাড়া, সিট ও বিবরণ দেখুন। হাইওয়ে টোল আলাদা।"
-              : "Compare per-km rates, seating, and luggage space. All cars include a verified driver; tolls excluded."}
+              ? "প্রতিটি গাড়ির সাথে নিজস্ব যাচাইকৃত ড্রাইভার অন্তর্ভুক্ত। হাইওয়ে টোল আলাদা।"
+              : "Every vehicle is paired with its own verified driver. Compare per-km rates, seating, and specs — tolls excluded."}
           </p>
         </div>
 
