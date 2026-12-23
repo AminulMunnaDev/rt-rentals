@@ -84,15 +84,15 @@ function buildSampleForecast(base: AnalyticsSnapshot): AnalyticsSnapshot {
       pendingHolds: 4,
       activeCars: Math.max(4, base.kpis.activeCars),
       totalCars: Math.max(4, base.kpis.totalCars),
-      activeDrivers: Math.max(3, base.kpis.activeDrivers),
+      activeDrivers: Math.max(4, base.kpis.activeDrivers),
       refundedPaisa: 450000,
     },
     dailySeries,
     statusBreakdown: [
-      { status: "completed", label: "Completed", count: 74, color: "#1B1F2A" },
+      { status: "completed", label: "Completed", count: 74, color: "#181A20" },
       { status: "confirmed", label: "Confirmed", count: 24, color: "#0F9D8A" },
       { status: "ongoing", label: "On Trip", count: 6, color: "#2563EB" },
-      { status: "pending_payment", label: "Held (Unpaid)", count: 4, color: "#FFC532" },
+      { status: "pending_payment", label: "Held (Unpaid)", count: 4, color: "#EAB308" },
       { status: "cancelled", label: "Cancelled", count: 3, color: "#FF5A36" },
       { status: "expired", label: "Expired", count: 2, color: "#94A3B8" },
     ],
@@ -153,41 +153,44 @@ export function AdminAnalyticsView({
     (sum, s) => sum + s.count,
     0
   );
+  const healthyStatusesCount = activeData.statusBreakdown
+    .filter(
+      (s) =>
+        s.status === "confirmed" ||
+        s.status === "ongoing" ||
+        s.status === "completed"
+    )
+    .reduce((sum, s) => sum + s.count, 0);
+  const successRatePct =
+    totalStatusCount > 0
+      ? Math.round((healthyStatusesCount / totalStatusCount) * 100)
+      : 0;
 
   return (
-    <div className="space-y-7">
-      {/* Controls & Data Source Banner */}
-      <div className="flex flex-col gap-4 rounded-3xl border border-border-warm bg-surface p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Badge tone={useSample ? "accent" : "secondary"}>
-              {useSample ? (
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <Database className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              {useSample ? "Sample Forecast Preview" : "Live PostgreSQL Metrics"}
-            </Badge>
-            <span className="text-xs font-semibold text-ink-muted">
-              Showing last {range} days (Asia/Dhaka)
-            </span>
-          </div>
-          {liveAnalytics.kpis.totalBookings === 0 && useSample && (
-            <p className="text-xs leading-relaxed text-ink-muted">
-              No real bookings in the database yet—switch to{" "}
-              <strong className="text-ink">Live DB</strong> anytime once customers start booking.
-            </p>
-          )}
+    <div className="space-y-6">
+      {/* Toolbar: Data Source & Window Controls */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-border-warm bg-surface px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Badge tone={useSample ? "accent" : "secondary"} className="whitespace-nowrap">
+            {useSample ? (
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Database className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span>{useSample ? "Sample Forecast" : "Live PostgreSQL"}</span>
+          </Badge>
+          <span className="text-xs font-medium text-ink-muted">
+            Last {range} days • Asia/Dhaka (BST)
+          </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Live vs Sample Switch */}
-          <div className="inline-flex rounded-2xl border border-border-warm bg-surface-warm p-1 text-xs font-bold">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl border border-border-warm bg-canvas p-0.5 text-xs font-semibold">
             <button
               type="button"
               onClick={() => setUseSample(false)}
               className={cn(
-                "rounded-xl px-3.5 py-2 transition-all cursor-pointer",
+                "rounded-lg px-3 py-1.5 transition-all cursor-pointer",
                 !useSample
                   ? "bg-surface text-ink shadow-2xs"
                   : "text-ink-muted hover:text-ink"
@@ -199,27 +202,26 @@ export function AdminAnalyticsView({
               type="button"
               onClick={() => setUseSample(true)}
               className={cn(
-                "rounded-xl px-3.5 py-2 transition-all cursor-pointer",
+                "rounded-lg px-3 py-1.5 transition-all cursor-pointer",
                 useSample
                   ? "bg-surface text-ink shadow-2xs"
                   : "text-ink-muted hover:text-ink"
               )}
             >
-              Sample Preview
+              Sample
             </button>
           </div>
 
-          {/* Date Range Switch */}
-          <div className="inline-flex rounded-2xl border border-border-warm bg-surface-warm p-1 text-xs font-bold">
+          <div className="inline-flex rounded-xl border border-border-warm bg-canvas p-0.5 text-xs font-semibold">
             {([7, 14, 30] as RangeDays[]).map((days) => (
               <button
                 key={days}
                 type="button"
                 onClick={() => setRange(days)}
                 className={cn(
-                  "rounded-xl px-3 py-2 transition-all cursor-pointer",
+                  "rounded-lg px-2.5 py-1.5 transition-all cursor-pointer",
                   range === days
-                    ? "bg-ink text-white shadow-2xs"
+                    ? "bg-ink text-white"
                     : "text-ink-muted hover:text-ink"
                 )}
               >
@@ -230,161 +232,160 @@ export function AdminAnalyticsView({
         </div>
       </div>
 
-      {/* Executive Financial KPI Row */}
+      {/* Executive KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card className="p-6">
+        <Card className="rounded-2xl p-5 shadow-none">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-ink-subtle">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">
               Confirmed Income
             </span>
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-secondary-soft text-secondary">
-              <Banknote className="h-5 w-5" aria-hidden="true" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary-soft text-secondary">
+              <Banknote className="h-4 w-4" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-3 text-2xl font-bold tabular-nums text-ink sm:text-[1.7rem]">
+          <p className="mt-3 text-2xl font-bold tabular-nums tracking-tight text-ink">
             {formatPaisa(activeData.kpis.confirmedRevenuePaisa, locale)}
           </p>
-          <p className="mt-1.5 text-xs font-semibold text-secondary">
-            Already paid • {activeData.kpis.confirmedTrips} confirmed trips
+          <p className="mt-1 text-xs font-medium text-secondary">
+            {activeData.kpis.confirmedTrips} paid trips
           </p>
         </Card>
 
-        <Card className="p-6">
+        <Card className="rounded-2xl p-5 shadow-none">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-ink-subtle">
-              Estimated Income
+            <span className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">
+              Estimated Pipeline
             </span>
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary-soft text-primary">
-              <TrendingUp className="h-5 w-5" aria-hidden="true" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+              <TrendingUp className="h-4 w-4" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-3 text-2xl font-bold tabular-nums text-ink sm:text-[1.7rem]">
+          <p className="mt-3 text-2xl font-bold tabular-nums tracking-tight text-ink">
             {formatPaisa(activeData.kpis.estimatedIncomePaisa, locale)}
           </p>
-          <p className="mt-1.5 text-xs font-medium text-ink-muted">
-            Confirmed + {activeData.kpis.pendingHolds} active checkout holds
+          <p className="mt-1 text-xs font-medium text-ink-muted">
+            Includes {activeData.kpis.pendingHolds} active holds
           </p>
         </Card>
 
-        <Card className="p-6">
+        <Card className="rounded-2xl p-5 shadow-none">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-ink-subtle">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">
               Avg Fare / Trip
             </span>
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent-soft text-ink">
-              <Wallet className="h-5 w-5" aria-hidden="true" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-ink">
+              <Wallet className="h-4 w-4" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-3 text-2xl font-bold tabular-nums text-ink sm:text-[1.7rem]">
+          <p className="mt-3 text-2xl font-bold tabular-nums tracking-tight text-ink">
             {formatPaisa(activeData.kpis.avgTripValuePaisa, locale)}
           </p>
-          <p className="mt-1.5 text-xs font-medium text-ink-muted">
-            {activeData.kpis.completedTrips} completed trips so far
+          <p className="mt-1 text-xs font-medium text-ink-muted">
+            {activeData.kpis.completedTrips} completed trips
           </p>
         </Card>
 
-        <Card className="p-6">
+        <Card className="rounded-2xl p-5 shadow-none">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-ink-subtle">
-              Fleet Ready
+            <span className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">
+              Active Fleet
             </span>
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-surface-warm text-ink">
-              <CarFront className="h-5 w-5" aria-hidden="true" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-warm text-ink">
+              <CarFront className="h-4 w-4" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-3 text-2xl font-bold tabular-nums text-ink sm:text-[1.7rem]">
+          <p className="mt-3 text-2xl font-bold tabular-nums tracking-tight text-ink">
             {activeData.kpis.activeCars} / {activeData.kpis.totalCars}
           </p>
-          <p className="mt-1.5 text-xs font-medium text-ink-muted">
+          <p className="mt-1 text-xs font-medium text-ink-muted">
             {activeData.kpis.activeDrivers} drivers • Refunded{" "}
             {formatPaisa(activeData.kpis.refundedPaisa, locale)}
           </p>
         </Card>
       </div>
 
-      {/* Chart 1: Estimated Income vs Confirmed Revenue */}
-      <Card className="p-6 sm:p-7">
+      {/* Chart 1: Revenue Trend */}
+      <Card className="rounded-2xl p-6 shadow-none">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h2 className="text-lg font-bold text-ink">
+            <h2 className="text-base font-bold text-ink sm:text-lg">
               Estimated Income vs Confirmed Revenue (BDT)
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-ink-muted sm:text-sm">
-              Compare money already collected (teal) against total expected income including pending holds (orange).
+            <p className="mt-0.5 text-xs text-ink-muted">
+              Money already collected (teal) compared with expected pipeline including holds (coral).
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="secondary">
+            <Badge tone="secondary" className="shrink-0 whitespace-nowrap">
               {range}D Collected: ৳{periodConfirmedTaka.toLocaleString("en-IN")}
             </Badge>
-            <Badge tone="primary">
+            <Badge tone="primary" className="shrink-0 whitespace-nowrap">
               {collectionRatePct}% Collection Rate
             </Badge>
           </div>
         </div>
 
-        {/* Plain-English Chart Guide */}
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-warm/80 bg-surface-warm/70 px-4 py-3 text-xs text-ink-muted">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-warm bg-canvas px-4 py-2.5 text-xs text-ink-muted">
           <span className="flex items-center gap-2">
-            <Info className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <Info className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
             <span>
-              <strong className="text-ink">How to read:</strong> Hover any date to inspect exact Taka totals. A wide gap between orange and teal means unpaid holds are still waiting in checkout.
+              Hover any date for exact Taka totals. A gap between coral and teal indicates unpaid checkout holds.
             </span>
           </span>
-          <div className="flex items-center gap-4 font-bold text-ink">
-            <span className="inline-flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-4 font-semibold text-ink">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <span className="h-2.5 w-2.5 rounded-full bg-primary" />
               Estimated
             </span>
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <span className="h-2.5 w-2.5 rounded-full bg-secondary" />
               Confirmed
             </span>
           </div>
         </div>
 
-        <div className="h-80 w-full">
+        <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={slicedSeries}
-              margin={{ top: 14, right: 18, left: 6, bottom: 8 }}
+              margin={{ top: 10, right: 14, left: 4, bottom: 6 }}
             >
               <defs>
                 <linearGradient id="estimatedFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#FF5A36" stopOpacity={0.26} />
-                  <stop offset="95%" stopColor="#FF5A36" stopOpacity={0.02} />
+                  <stop offset="5%" stopColor="#FF5A36" stopOpacity={0.22} />
+                  <stop offset="95%" stopColor="#FF5A36" stopOpacity={0.01} />
                 </linearGradient>
                 <linearGradient id="confirmedFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#0F9D8A" stopOpacity={0.34} />
-                  <stop offset="95%" stopColor="#0F9D8A" stopOpacity={0.04} />
+                  <stop offset="5%" stopColor="#0F9D8A" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="#0F9D8A" stopOpacity={0.03} />
                 </linearGradient>
               </defs>
               <CartesianGrid
-                strokeDasharray="4 4"
-                stroke="#E9E0D2"
+                strokeDasharray="3 3"
+                stroke="#EAE6DF"
                 vertical={false}
               />
               <XAxis
                 dataKey="label"
-                tick={{ fontSize: 11, fill: "#555E71" }}
+                tick={{ fontSize: 11, fill: "#5A6070" }}
                 axisLine={false}
                 tickLine={false}
                 dy={8}
               />
               <YAxis
                 tickFormatter={formatTakaCompact}
-                tick={{ fontSize: 11, fill: "#555E71" }}
+                tick={{ fontSize: 11, fill: "#5A6070" }}
                 axisLine={false}
                 tickLine={false}
-                width={58}
+                width={54}
               />
               <Tooltip
                 contentStyle={{
                   backgroundColor: "#FFFFFF",
-                  border: "1px solid #E9E0D2",
-                  borderRadius: "16px",
+                  border: "1px solid #E6E2DA",
+                  borderRadius: "12px",
                   padding: "10px 14px",
-                  boxShadow: "0 14px 32px -12px rgba(27,31,42,0.2)",
+                  boxShadow: "0 10px 26px -10px rgba(24,26,32,0.16)",
                   fontSize: "12px",
                   fontWeight: 600,
                 }}
@@ -399,14 +400,14 @@ export function AdminAnalyticsView({
                 type="monotone"
                 dataKey="estimatedTaka"
                 stroke="#FF5A36"
-                strokeWidth={2.5}
+                strokeWidth={2.25}
                 fill="url(#estimatedFill)"
               />
               <Area
                 type="monotone"
                 dataKey="confirmedTaka"
                 stroke="#0F9D8A"
-                strokeWidth={2.5}
+                strokeWidth={2.25}
                 fill="url(#confirmedFill)"
               />
             </AreaChart>
@@ -414,52 +415,53 @@ export function AdminAnalyticsView({
         </div>
       </Card>
 
-      {/* Row 2: Daily Chauffeur Trips Bar + Booking Status Donut */}
-      <div className="grid gap-7 xl:grid-cols-12">
-        <Card className="p-6 sm:p-7 xl:col-span-7">
-          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+      {/* Row 2: Daily Chauffeur Trips + Well-Organized Booking Status Breakdown */}
+      <div className="grid gap-6 xl:grid-cols-12">
+        <Card className="flex flex-col rounded-2xl p-6 shadow-none xl:col-span-7">
+          <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-ink sm:text-lg">
+              <h2 className="text-base font-bold text-ink">
                 Daily Chauffeur Trips
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                Daily volume of confirmed and active chauffeur-driven rentals across your fleet.
+              <p className="mt-0.5 text-xs text-ink-muted">
+                Daily volume of confirmed and active chauffeur-driven rentals.
               </p>
             </div>
-            <Badge tone="secondary">
-              {periodTotalTrips} trips • {avgDailyTrips}/day avg
+            <Badge tone="secondary" className="shrink-0 whitespace-nowrap">
+              {periodTotalTrips} trips • {avgDailyTrips}/day
             </Badge>
           </div>
 
-          <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="min-h-[280px] flex-1 w-full">
+            <ResponsiveContainer width="100%" height={280}>
               <BarChart
                 data={slicedSeries}
-                margin={{ top: 10, right: 12, left: -10, bottom: 8 }}
+                margin={{ top: 10, right: 8, left: -16, bottom: 6 }}
               >
                 <CartesianGrid
-                  strokeDasharray="4 4"
-                  stroke="#E9E0D2"
+                  strokeDasharray="3 3"
+                  stroke="#EAE6DF"
                   vertical={false}
                 />
                 <XAxis
                   dataKey="label"
-                  tick={{ fontSize: 11, fill: "#555E71" }}
+                  tick={{ fontSize: 11, fill: "#5A6070" }}
                   axisLine={false}
                   tickLine={false}
                   dy={8}
                 />
                 <YAxis
                   allowDecimals={false}
-                  tick={{ fontSize: 11, fill: "#555E71" }}
+                  tick={{ fontSize: 11, fill: "#5A6070" }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip
+                  cursor={{ fill: "#F5F2EC" }}
                   contentStyle={{
                     backgroundColor: "#FFFFFF",
-                    border: "1px solid #E9E0D2",
-                    borderRadius: "14px",
+                    border: "1px solid #E6E2DA",
+                    borderRadius: "12px",
                     padding: "10px 14px",
                     fontSize: "12px",
                     fontWeight: 600,
@@ -469,6 +471,7 @@ export function AdminAnalyticsView({
                   dataKey="withDriverTrips"
                   name="Chauffeur Trips"
                   fill="#0F9D8A"
+                  maxBarSize={30}
                   radius={[8, 8, 0, 0]}
                 />
               </BarChart>
@@ -476,32 +479,44 @@ export function AdminAnalyticsView({
           </div>
         </Card>
 
-        <Card className="flex flex-col justify-between p-6 sm:p-7 xl:col-span-5">
-          <div className="mb-4">
-            <h2 className="text-base font-bold text-ink sm:text-lg">
-              Booking Status Breakdown
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-              Track trip health at a glance—spot high cancellations or unpaid expired holds early.
-            </p>
+        {/* Redesigned Booking Status Breakdown Card */}
+        <Card className="flex flex-col rounded-2xl p-6 shadow-none xl:col-span-5">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-ink">
+                Booking Status Breakdown
+              </h2>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                Distribution across all recorded bookings.
+              </p>
+            </div>
+            {totalStatusCount > 0 && (
+              <Badge tone="neutral" className="shrink-0 whitespace-nowrap">
+                {successRatePct}% Active/Done
+              </Badge>
+            )}
           </div>
 
           {activeData.statusBreakdown.length === 0 ? (
-            <div className="flex h-60 items-center justify-center rounded-2xl bg-surface-warm/60 p-6 text-center text-xs font-semibold text-ink-muted">
-              No live bookings recorded yet. Toggle Sample Preview above to preview this chart.
+            <div className="flex flex-1 min-h-[240px] items-center justify-center rounded-xl border border-dashed border-border-warm bg-canvas p-6 text-center text-xs font-semibold text-ink-muted">
+              No live bookings recorded yet. Switch to Sample above to preview.
             </div>
           ) : (
-            <div className="grid items-center gap-5 sm:grid-cols-2">
-              <div className="relative h-56 w-full">
+            <div className="flex flex-1 flex-col justify-between gap-5">
+              {/* Centered Donut */}
+              <div className="relative mx-auto h-44 w-44 shrink-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
                       data={activeData.statusBreakdown}
                       dataKey="count"
                       nameKey="label"
-                      innerRadius={56}
-                      outerRadius={82}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={54}
+                      outerRadius={78}
                       paddingAngle={3}
+                      strokeWidth={0}
                     >
                       {activeData.statusBreakdown.map((entry) => (
                         <Cell key={entry.status} fill={entry.color} />
@@ -510,8 +525,8 @@ export function AdminAnalyticsView({
                     <Tooltip
                       contentStyle={{
                         backgroundColor: "#FFFFFF",
-                        border: "1px solid #E9E0D2",
-                        borderRadius: "12px",
+                        border: "1px solid #E6E2DA",
+                        borderRadius: "10px",
                         padding: "8px 12px",
                         fontSize: "12px",
                         fontWeight: 600,
@@ -520,95 +535,108 @@ export function AdminAnalyticsView({
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-2xl font-bold tabular-nums text-ink">
+                  <span className="text-2xl font-bold tabular-nums leading-none text-ink">
                     {totalStatusCount}
                   </span>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-ink-subtle">
-                    Bookings
+                  <span className="mt-1 text-[10px] font-bold uppercase tracking-widest text-ink-subtle">
+                    Total
                   </span>
                 </div>
               </div>
 
-              <ul className="space-y-2 text-xs">
+              {/* Structured Single-Line Status Table */}
+              <div className="divide-y divide-border-warm rounded-xl border border-border-warm bg-canvas/70">
                 {activeData.statusBreakdown.map((item) => {
                   const pct =
                     totalStatusCount > 0
                       ? Math.round((item.count / totalStatusCount) * 100)
                       : 0;
                   return (
-                    <li
+                    <div
                       key={item.status}
-                      className="flex items-center justify-between gap-2 rounded-xl bg-surface-warm/75 px-3 py-2"
+                      className="flex items-center gap-3 px-3.5 py-2.5 text-xs"
                     >
-                      <span className="flex items-center gap-2 font-semibold text-ink">
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: item.color }}
-                        />
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <span className="min-w-0 flex-1 truncate font-semibold text-ink">
                         {item.label}
                       </span>
-                      <span className="font-bold tabular-nums text-ink">
-                        {item.count}{" "}
-                        <span className="font-medium text-ink-muted">
+                      <div className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-surface-warm sm:block">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${Math.max(4, pct)}%`,
+                            backgroundColor: item.color,
+                          }}
+                        />
+                      </div>
+                      <span className="shrink-0 whitespace-nowrap font-bold tabular-nums text-ink">
+                        {item.count}
+                        <span className="ml-1.5 font-medium text-ink-muted">
                           ({pct}%)
                         </span>
                       </span>
-                    </li>
+                    </div>
                   );
                 })}
-              </ul>
+              </div>
             </div>
           )}
         </Card>
       </div>
 
-      {/* Row 3: Vehicle Class Revenue + Top Fixed-Price Routes */}
-      <div className="grid gap-7 xl:grid-cols-12">
-        <Card className="p-6 sm:p-7 xl:col-span-6">
+      {/* Row 3: Vehicle Class Revenue + Top Trip Corridors */}
+      <div className="grid gap-6 xl:grid-cols-12">
+        <Card className="rounded-2xl p-6 shadow-none xl:col-span-6">
           <div className="mb-5 flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-ink sm:text-lg">
+              <h2 className="text-base font-bold text-ink">
                 Income by Vehicle Class (BDT)
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                Identify which car type brings the highest revenue so you know what to expand next.
+              <p className="mt-0.5 text-xs text-ink-muted">
+                Revenue earned per vehicle category across confirmed trips.
               </p>
             </div>
             {topCarClass && topCarClass.revenueTaka > 0 && (
-              <Badge tone="accent">Top Earner: {topCarClass.label}</Badge>
+              <Badge tone="accent" className="shrink-0 whitespace-nowrap">
+                Top: {topCarClass.label}
+              </Badge>
             )}
           </div>
 
-          <div className="h-64 w-full">
+          <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={activeData.revenueByCarType}
-                margin={{ top: 10, right: 16, left: 6, bottom: 8 }}
+                margin={{ top: 10, right: 12, left: 4, bottom: 6 }}
               >
                 <CartesianGrid
-                  strokeDasharray="4 4"
-                  stroke="#E9E0D2"
+                  strokeDasharray="3 3"
+                  stroke="#EAE6DF"
                   vertical={false}
                 />
                 <XAxis
                   dataKey="label"
-                  tick={{ fontSize: 11, fill: "#555E71" }}
+                  tick={{ fontSize: 11, fill: "#5A6070" }}
                   axisLine={false}
                   tickLine={false}
                   dy={8}
                 />
                 <YAxis
                   tickFormatter={formatTakaCompact}
-                  tick={{ fontSize: 11, fill: "#555E71" }}
+                  tick={{ fontSize: 11, fill: "#5A6070" }}
                   axisLine={false}
                   tickLine={false}
-                  width={58}
+                  width={54}
                 />
                 <Tooltip
+                  cursor={{ fill: "#F5F2EC" }}
                   contentStyle={{
                     backgroundColor: "#FFFFFF",
-                    border: "1px solid #E9E0D2",
-                    borderRadius: "14px",
+                    border: "1px solid #E6E2DA",
+                    borderRadius: "12px",
                     padding: "10px 14px",
                     fontSize: "12px",
                     fontWeight: 600,
@@ -618,7 +646,11 @@ export function AdminAnalyticsView({
                     "Total Income",
                   ]}
                 />
-                <Bar dataKey="revenueTaka" radius={[10, 10, 0, 0]}>
+                <Bar
+                  dataKey="revenueTaka"
+                  maxBarSize={42}
+                  radius={[8, 8, 0, 0]}
+                >
                   {activeData.revenueByCarType.map((entry, idx) => (
                     <Cell
                       key={entry.type}
@@ -628,8 +660,8 @@ export function AdminAnalyticsView({
                           : idx === 1
                           ? "#0F9D8A"
                           : idx === 2
-                          ? "#FFC532"
-                          : "#1B1F2A"
+                          ? "#EAB308"
+                          : "#181A20"
                       }
                     />
                   ))}
@@ -639,55 +671,57 @@ export function AdminAnalyticsView({
           </div>
         </Card>
 
-        <Card className="p-6 sm:p-7 xl:col-span-6">
+        <Card className="rounded-2xl p-6 shadow-none xl:col-span-6">
           <div className="mb-5 flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 className="flex items-center gap-2 text-base font-bold text-ink sm:text-lg">
+              <h2 className="flex items-center gap-2 text-base font-bold text-ink">
                 <Route className="h-4 w-4 text-primary" aria-hidden="true" />
-                Top Trip Corridors
+                <span>Top Trip Corridors</span>
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                Your highest-earning corridors ranked by total fare and trip count.
+              <p className="mt-0.5 text-xs text-ink-muted">
+                Highest-earning routes ranked by fare revenue and trip count.
               </p>
             </div>
             {activeData.topRoutes[0] && (
-              <Badge tone="secondary">#1 Most Profitable</Badge>
+              <Badge tone="secondary" className="shrink-0 whitespace-nowrap">
+                Top {activeData.topRoutes.length} Routes
+              </Badge>
             )}
           </div>
 
           {activeData.topRoutes.length === 0 ? (
-            <div className="flex h-56 items-center justify-center rounded-2xl bg-surface-warm/60 p-6 text-center text-xs font-semibold text-ink-muted">
+            <div className="flex h-52 items-center justify-center rounded-xl border border-dashed border-border-warm bg-canvas p-6 text-center text-xs font-semibold text-ink-muted">
               No route earnings recorded yet.
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3">
               {activeData.topRoutes.map((route, index) => {
                 const widthPct = Math.max(
-                  10,
+                  8,
                   Math.round((route.revenueTaka / maxRouteRev) * 100)
                 );
                 return (
                   <div
                     key={route.routeName}
-                    className="space-y-2 rounded-2xl bg-surface-warm/50 p-3.5"
+                    className="space-y-2 rounded-xl border border-border-warm bg-canvas/70 px-3.5 py-3"
                   >
-                    <div className="flex items-center justify-between gap-3 text-xs sm:text-sm">
-                      <span className="truncate font-bold text-ink">
-                        <span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-ink text-[10px] text-white">
+                    <div className="flex items-center justify-between gap-3 text-xs">
+                      <span className="flex min-w-0 items-center gap-2 font-semibold text-ink">
+                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-ink text-[10px] font-bold text-white">
                           {index + 1}
                         </span>
-                        {route.routeName}
+                        <span className="truncate">{route.routeName}</span>
                       </span>
-                      <span className="shrink-0 font-bold tabular-nums text-ink">
-                        ৳{route.revenueTaka.toLocaleString("en-IN")}{" "}
-                        <span className="text-xs font-medium text-ink-muted">
+                      <span className="shrink-0 whitespace-nowrap font-bold tabular-nums text-ink">
+                        ৳{route.revenueTaka.toLocaleString("en-IN")}
+                        <span className="ml-1 font-medium text-ink-muted">
                           ({route.trips} trips)
                         </span>
                       </span>
                     </div>
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-warm">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-primary to-accent transition-all duration-500"
+                        className="h-full rounded-full bg-primary transition-all duration-500"
                         style={{ width: `${widthPct}%` }}
                       />
                     </div>

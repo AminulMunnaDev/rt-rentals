@@ -5,6 +5,7 @@ import {
   carSlots,
   cars,
   documents,
+  driverSlots,
   payments,
   refunds,
   routes,
@@ -148,6 +149,7 @@ export async function createBookingHold(input: {
           code: generateBookingCode(),
           userId: input.userId,
           carId: car.id,
+          driverId: car.driverId ?? null,
           routeId: null,
           fromName: input.fromName.trim(),
           toName: input.toName.trim(),
@@ -171,6 +173,17 @@ export async function createBookingHold(input: {
           bookingId: booking.id,
         }))
       );
+
+      if (car.driverId) {
+        const assignedDriverId = car.driverId;
+        await tx.insert(driverSlots).values(
+          slots.map((slot) => ({
+            driverId: assignedDriverId,
+            slot,
+            bookingId: booking.id,
+          }))
+        );
+      }
 
       return booking;
     });
@@ -333,6 +346,7 @@ export async function processDemoPayment(input: {
   try {
     const [updated] = await db.transaction(async (tx) => {
       await tx.delete(carSlots).where(eq(carSlots.bookingId, booking.id));
+      await tx.delete(driverSlots).where(eq(driverSlots.bookingId, booking.id));
       await tx.insert(carSlots).values(
         slots.map((slot) => ({
           carId: booking.carId,
@@ -340,6 +354,16 @@ export async function processDemoPayment(input: {
           bookingId: booking.id,
         }))
       );
+      if (booking.driverId) {
+        const assignedDriverId = booking.driverId;
+        await tx.insert(driverSlots).values(
+          slots.map((slot) => ({
+            driverId: assignedDriverId,
+            slot,
+            bookingId: booking.id,
+          }))
+        );
+      }
 
       await tx.insert(payments).values({
         bookingId: booking.id,

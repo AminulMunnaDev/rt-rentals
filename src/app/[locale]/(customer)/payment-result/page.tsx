@@ -9,9 +9,13 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { formatPaisa } from "@/lib/format";
+import { getStripe, isStripeConfigured } from "@/server/lib/stripe";
+import { settleStripeCheckoutSession } from "@/server/services/stripe-payment";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClasses } from "@/components/ui/Button";
+
+export const dynamic = "force-dynamic";
 
 export default async function PaymentResultPage({
   params,
@@ -19,6 +23,7 @@ export default async function PaymentResultPage({
 }: {
   params: Promise<{ locale: string }>;
   searchParams: Promise<{
+    session_id?: string;
     status?: string;
     bookingId?: string;
     bookingUuid?: string;
@@ -34,14 +39,41 @@ export default async function PaymentResultPage({
 
   const t = await getTranslations("paymentResult");
 
-  const status =
+  let status: "success" | "failed" | "late" =
     query.status === "failed" || query.status === "late"
       ? query.status
       : "success";
-  const bookingId = query.bookingId ?? "DEMO-BK-1042";
-  const tranId = query.tranId ?? "DEMO-BKASH-902184";
-  const wallet = (query.wallet ?? "bkash").toUpperCase();
-  const amountPaisa = Number(query.amountPaisa) || 450000;
+  let bookingId = query.bookingId ?? "DEMO-BK-1042";
+  let bookingUuid = query.bookingUuid;
+  let tranId = query.tranId ?? "DEMO-BKASH-902184";
+  let wallet = (query.wallet ?? "bkash").toUpperCase();
+  let amountPaisa = Number(query.amountPaisa) || 450000;
+
+  // Server-side verification when returning from Stripe Checkout
+  if (query.session_id && isStripeConfigured()) {
+    try {
+      const stripe = getStripe();
+      const session = await stripe.checkout.sessions.retrieve(query.session_id);
+      const settled = await settleStripeCheckoutSession(session);
+      if (settled) {
+        status = settled.resultStatus;
+        bookingId = settled.bookingCode;
+        bookingUuid = settled.bookingId;
+        tranId = settled.tranId;
+        wallet = "STRIPE CARD";
+        amountPaisa = settled.amountPaisa;
+      } else {
+        status = "failed";
+        wallet = "STRIPE CARD";
+        tranId = query.session_id;
+      }
+    } catch (err) {
+      console.error("Failed to verify Stripe session on payment-result:", err);
+      status = "failed";
+      wallet = "STRIPE CARD";
+      tranId = query.session_id;
+    }
+  }
 
   const config =
     status === "success"
@@ -100,7 +132,9 @@ export default async function PaymentResultPage({
           </div>
           <div className="flex items-center justify-between gap-4">
             <dt className="text-ink-muted">{t("tranId")}</dt>
-            <dd className="font-mono font-semibold text-ink">{tranId}</dd>
+            <dd className="max-w-[230px] truncate font-mono text-xs font-semibold text-ink sm:max-w-[280px]">
+              {tranId}
+            </dd>
           </div>
           <div className="flex items-center justify-between gap-4">
             <dt className="text-ink-muted">{t("gateway")}</dt>
@@ -117,7 +151,7 @@ export default async function PaymentResultPage({
         <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
           {status === "failed" ? (
             <Link
-              href={`/checkout/${query.bookingUuid ?? bookingId.toLowerCase()}`}
+              href={`/checkout/${bookingUuid ?? bookingId.toLowerCase()}`}
               className={buttonClasses({ variant: "primary", size: "md" })}
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
@@ -125,10 +159,10 @@ export default async function PaymentResultPage({
             </Link>
           ) : (
             <Link
-              href={query.bookingUuid ? "/bookings" : "/cars"}
+              href={bookingUuid ? "/bookings" : "/cars"}
               className={buttonClasses({ variant: "primary", size: "md" })}
             >
-              <span>{query.bookingUuid ? "My Bookings" : t("browseMore")}</span>
+              <span>{bookingUuid ? "My Bookings" : t("browseMore")}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           )}

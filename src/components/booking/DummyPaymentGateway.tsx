@@ -6,6 +6,8 @@ import {
   CarFront,
   CheckCircle2,
   Clock,
+  CreditCard,
+  Loader2,
   Lock,
   ShieldCheck,
   Smartphone,
@@ -30,10 +32,14 @@ interface DummyPaymentGatewayProps {
   bookingId: string;
   bookingCode: string;
   isLiveBooking?: boolean;
+  stripeEnabled?: boolean;
+  stripeCancelled?: boolean;
   holdExpiresAtIso?: string;
   initialContactPhone?: string;
   initialPickupAddress?: string;
   carName: string;
+  driverName?: string;
+  driverPhone?: string;
   routeName: string;
   modeLabel: string;
   pickupSummary: string;
@@ -74,10 +80,14 @@ export function DummyPaymentGateway({
   bookingId,
   bookingCode,
   isLiveBooking = false,
+  stripeEnabled = false,
+  stripeCancelled = false,
   holdExpiresAtIso,
   initialContactPhone = "01711000000",
   initialPickupAddress = "House 24, Road 11, Banani, Dhaka",
   carName,
+  driverName,
+  driverPhone,
   routeName,
   modeLabel,
   pickupSummary,
@@ -98,6 +108,7 @@ export function DummyPaymentGateway({
   const [acceptedTerms, setAcceptedTerms] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [isProcessing, setIsProcessing] = React.useState(false);
+  const [isStripeRedirecting, setIsStripeRedirecting] = React.useState(false);
 
   React.useEffect(() => {
     const sync = () => {
@@ -126,6 +137,44 @@ export function DummyPaymentGateway({
   );
   const timerUrgency =
     secondsLeft <= 120 ? "critical" : secondsLeft <= 300 ? "warning" : "calm";
+
+  async function handleStripeCheckout() {
+    setError(null);
+    if (pickupAddress.trim().length < 6 || !/^(\+?88)?01[3-9]\d{8}$/.test(contactPhone.trim()) || !acceptedTerms) {
+      const msg = t("validationError");
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+
+    setIsStripeRedirecting(true);
+    try {
+      const res = await fetch("/api/payments/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bookingId,
+          pickupAddress: pickupAddress.trim(),
+          contactPhone: contactPhone.trim(),
+          locale,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.url) {
+        const msg = data.error ?? "Could not start Stripe checkout.";
+        setError(msg);
+        toast.error(msg);
+        setIsStripeRedirecting(false);
+        return;
+      }
+      window.location.href = data.url;
+    } catch {
+      const msg = "Network error connecting to Stripe checkout.";
+      setError(msg);
+      toast.error(msg);
+      setIsStripeRedirecting(false);
+    }
+  }
 
   async function simulateOutcome(outcome: "success" | "failed" | "late") {
     setError(null);
@@ -286,6 +335,51 @@ export function DummyPaymentGateway({
             </div>
           </Card>
 
+          {stripeCancelled && (
+            <div className="flex items-start gap-2.5 rounded-2xl border border-accent/70 bg-accent-soft px-4 py-3 text-sm font-medium text-ink">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              <span>
+                Stripe payment was cancelled. Your 15-minute slot hold is still active — you can retry anytime below.
+              </span>
+            </div>
+          )}
+
+          {stripeEnabled && isLiveBooking && (
+            <Card className="border-secondary/30 p-5 sm:p-6">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
+                  <CreditCard className="h-5 w-5 text-secondary" aria-hidden="true" />
+                  <span>Pay with Card (Stripe)</span>
+                </h2>
+                <Badge tone="secondary">Stripe Sandbox</Badge>
+              </div>
+              <p className="mb-4 text-xs leading-relaxed text-ink-muted">
+                Pay securely on Stripe Hosted Checkout in BDT. Use test card{" "}
+                <span className="font-mono font-bold text-ink">4242 4242 4242 4242</span>{" "}
+                with any future expiry and 3-digit CVC.
+              </p>
+              <Button
+                type="button"
+                size="lg"
+                variant="secondary"
+                disabled={isStripeRedirecting || isProcessing || secondsLeft <= 0}
+                onClick={handleStripeCheckout}
+                className="w-full"
+              >
+                {isStripeRedirecting ? (
+                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <CreditCard className="h-5 w-5" aria-hidden="true" />
+                )}
+                <span>
+                  {isStripeRedirecting
+                    ? "Redirecting to Stripe..."
+                    : `Pay ${formatPaisa(pricePaisa, locale)} with Stripe`}
+                </span>
+              </Button>
+            </Card>
+          )}
+
           <Card className="p-5 sm:p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
@@ -425,6 +519,15 @@ export function DummyPaymentGateway({
                 <dt className="text-ink-muted">{t("vehicle")}</dt>
                 <dd className="text-right font-semibold text-ink">{carName}</dd>
               </div>
+              {driverName && (
+                <div className="flex items-start justify-between gap-4">
+                  <dt className="text-ink-muted">Assigned Driver</dt>
+                  <dd className="text-right font-semibold text-ink">
+                    {driverName}
+                    {driverPhone ? ` (${driverPhone})` : ""}
+                  </dd>
+                </div>
+              )}
               <div className="flex items-start justify-between gap-4">
                 <dt className="text-ink-muted">{t("route")}</dt>
                 <dd className="text-right font-semibold text-ink">{routeName}</dd>

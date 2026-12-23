@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { checkDatabaseHealth } from "@/server/lib/db";
 import { checkRedisHealth } from "@/server/lib/redis";
+import { isStripeConfigured } from "@/server/lib/stripe";
 
 export async function GET() {
   const [db, redis] = await Promise.all([
@@ -24,6 +25,7 @@ export async function GET() {
       ...(typeof redis.latencyMs === "number"
         ? { redisLatencyMs: redis.latencyMs }
         : {}),
+      stripe: isStripeConfigured() ? "configured" : "not_configured",
       timeZone: "Asia/Dhaka",
       timestamp: new Date().toISOString(),
     },

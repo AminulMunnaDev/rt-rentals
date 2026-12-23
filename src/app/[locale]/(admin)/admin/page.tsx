@@ -115,6 +115,7 @@ export default async function AdminPage({
         modes: c.modes,
         perKmPaisa: c.perKmPaisa,
         minFarePaisa: c.minFarePaisa,
+        driverId: c.driverId,
         images: c.images,
         active: c.active,
       }))}

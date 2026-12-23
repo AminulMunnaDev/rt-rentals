@@ -13,6 +13,8 @@ import {
   users,
 } from "@/server/db/schema";
 import { getDb } from "@/server/lib/db";
+import { CACHE_KEYS, cacheDel } from "@/server/lib/redis";
+import { getStripe, isStripeConfigured } from "@/server/lib/stripe";
 import { requireRole } from "@/server/auth/session";
 import { expireOverdueBookings } from "@/server/services/availability";
 import { buildSlotTimestamps } from "@/server/services/slots";
@@ -253,11 +255,34 @@ export async function PATCH(request: Request) {
     .where(eq(payments.id, refund.paymentId))
     .limit(1);
 
+  let finalRefundStatus: "approved" | "processed" = "approved";
+  if (payment?.gateway === "stripe" && isStripeConfigured()) {
+    const raw = payment.rawResponse as Record<string, unknown> | null;
+    const paymentIntentId =
+      typeof raw?.paymentIntentId === "string" ? raw.paymentIntentId : null;
+    if (paymentIntentId) {
+      try {
+        const stripe = getStripe();
+        await stripe.refunds.create({
+          payment_intent: paymentIntentId,
+          amount: refund.amountPaisa,
+        });
+        finalRefundStatus = "processed";
+      } catch (err) {
+        console.error("Stripe refund API call failed:", err);
+        return NextResponse.json(
+          { error: "Stripe refund failed. Please check Stripe Dashboard." },
+          { status: 502 }
+        );
+      }
+    }
+  }
+
   await db.transaction(async (tx) => {
     await tx
       .update(refunds)
       .set({
-        status: "approved",
+        status: finalRefundStatus,
         approvedBy: staff.id,
         updatedAt: new Date(),
       })
@@ -275,5 +300,6 @@ export async function PATCH(request: Request) {
     }
   });
 
-  return NextResponse.json({ ok: true });
+  await cacheDel(CACHE_KEYS.ADMIN_ANALYTICS);
+  return NextResponse.json({ ok: true, status: finalRefundStatus });
 }

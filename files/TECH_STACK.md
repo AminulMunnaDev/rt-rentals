@@ -13,7 +13,7 @@
 | Validation | Zod |
 | Auth | Phone OTP + session cookie |
 | SMS | Local SMS provider |
-| Payments | Aggregator (e.g. SSLCommerz) or direct bKash/Nagad |
+| Payments | Stripe Checkout & Webhooks (`stripe` SDK) + Demo Mobile Wallets (bKash/Nagad/Rocket) |
 | Files | S3-compatible private storage |
 | Testing | Vitest, Playwright |
 
@@ -23,4 +23,4 @@
 **Later (cPanel):** confirm Node.js app support, a compatible Node version, PostgreSQL access (local or managed e.g. Neon/Supabase over port 5432), cron jobs and enough memory. Build with `output: "standalone"` and upload the build, including `public` and `.next/static`.
 
 ## Environment variables
-`DATABASE_URL`, `REDIS_URL`, `SESSION_SECRET`, `APP_URL`, `PAYMENT_STORE_ID`, `PAYMENT_STORE_SECRET`, `SMS_API_KEY`, `STORAGE_ENDPOINT`, `STORAGE_KEY`, `STORAGE_SECRET`, `STORAGE_BUCKET`, `CRON_SECRET`
+`DATABASE_URL`, `REDIS_URL`, `SESSION_SECRET`, `APP_URL`, `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `SMS_API_KEY`, `STORAGE_ENDPOINT`, `STORAGE_KEY`, `STORAGE_SECRET`, `STORAGE_BUCKET`, `CRON_SECRET`

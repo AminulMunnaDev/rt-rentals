@@ -188,9 +188,10 @@ const SEED_CARS = [
 ];
 
 const SEED_DRIVERS = [
-  { name: "Md. Kamrul Hasan", phone: "01712000101", licenceNo: "DL-DK-2019-44821" },
-  { name: "Md. Rafiqul Islam", phone: "01712000102", licenceNo: "DL-DK-2018-99210" },
-  { name: "Sajib Ahmed", phone: "01712000103", licenceNo: "DL-DK-2021-31054" },
+  { name: "Md. Kamrul Hasan", phone: "01712000101", licenceNo: "DL-DK-2019-44821", carSlug: "toyota-premio-2021" },
+  { name: "Md. Rafiqul Islam", phone: "01712000102", licenceNo: "DL-DK-2018-99210", carSlug: "honda-vezel-hybrid" },
+  { name: "Sajib Ahmed", phone: "01712000103", licenceNo: "DL-DK-2021-31054", carSlug: "toyota-noah-si" },
+  { name: "Md. Kamal Hossain", phone: "01712000104", licenceNo: "DL-DK-2020-77612", carSlug: "toyota-harrier-premium" },
 ];
 
 async function main() {
@@ -206,14 +207,28 @@ async function main() {
       [adminPhone]
     );
 
+    const driverIdByCarSlug = new Map();
+    for (const driver of SEED_DRIVERS) {
+      const driverRes = await client.query(
+        `INSERT INTO drivers (name, phone, licence_no, active)
+         VALUES ($1, $2, $3, true)
+         ON CONFLICT (phone) DO UPDATE SET name = EXCLUDED.name
+         RETURNING id`,
+        [driver.name, driver.phone, driver.licenceNo]
+      );
+      driverIdByCarSlug.set(driver.carSlug, driverRes.rows[0].id);
+    }
+
     for (const car of SEED_CARS) {
+      const driverId = driverIdByCarSlug.get(car.slug) ?? null;
       await client.query(
-        `INSERT INTO cars (slug, name, type, type_label, plate, seats, luggage, transmission, fuel_type, images, modes, per_km_paisa, min_fare_paisa, accent_badge, active)
-         VALUES ($1, $2::jsonb, $3::car_type, $4::jsonb, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb, $11::text[], $12, $13, $14::jsonb, true)
+        `INSERT INTO cars (slug, name, type, type_label, plate, seats, luggage, transmission, fuel_type, images, modes, per_km_paisa, min_fare_paisa, driver_id, accent_badge, active)
+         VALUES ($1, $2::jsonb, $3::car_type, $4::jsonb, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb, $11::text[], $12, $13, $14, $15::jsonb, true)
          ON CONFLICT (slug) DO UPDATE SET
            modes = EXCLUDED.modes,
            per_km_paisa = EXCLUDED.per_km_paisa,
-           min_fare_paisa = EXCLUDED.min_fare_paisa`,
+           min_fare_paisa = EXCLUDED.min_fare_paisa,
+           driver_id = COALESCE(cars.driver_id, EXCLUDED.driver_id)`,
         [
           car.slug,
           JSON.stringify(car.name),
@@ -228,17 +243,9 @@ async function main() {
           car.modes,
           car.perKmPaisa,
           car.minFarePaisa,
+          driverId,
           JSON.stringify(car.accentBadge),
         ]
-      );
-    }
-
-    for (const driver of SEED_DRIVERS) {
-      await client.query(
-        `INSERT INTO drivers (name, phone, licence_no, active)
-         VALUES ($1, $2, $3, true)
-         ON CONFLICT (phone) DO NOTHING`,
-        [driver.name, driver.phone, driver.licenceNo]
       );
     }
 

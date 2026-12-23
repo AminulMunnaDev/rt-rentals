@@ -3,8 +3,9 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { getLocalized } from "@/lib/demo-catalog";
-import { bookings, cars, routes } from "@/server/db/schema";
+import { bookings, cars, drivers, routes } from "@/server/db/schema";
 import { getDb } from "@/server/lib/db";
+import { isStripeConfigured } from "@/server/lib/stripe";
 import { getCurrentUser } from "@/server/auth/session";
 import { getPublicCatalog } from "@/server/services/catalog";
 import { expireOverdueBookings } from "@/server/services/availability";
@@ -29,6 +30,7 @@ export default async function CheckoutPage({
     km?: string;
     date?: string;
     time?: string;
+    stripe?: string;
   }>;
 }) {
   const { locale, bookingId } = await params;
@@ -56,9 +58,12 @@ export default async function CheckoutPage({
         booking: bookings,
         carName: cars.name,
         routeName: routes.name,
+        driverName: drivers.name,
+        driverPhone: drivers.phone,
       })
       .from(bookings)
       .innerJoin(cars, eq(bookings.carId, cars.id))
+      .leftJoin(drivers, eq(bookings.driverId, drivers.id))
       .leftJoin(routes, eq(bookings.routeId, routes.id))
       .where(and(eq(bookings.id, bookingId), eq(bookings.userId, user.id)))
       .limit(1);
@@ -93,10 +98,14 @@ export default async function CheckoutPage({
           bookingId={row.booking.id}
           bookingCode={row.booking.code}
           isLiveBooking
+          stripeEnabled={isStripeConfigured()}
+          stripeCancelled={query.stripe === "cancelled"}
           holdExpiresAtIso={row.booking.holdExpiresAt.toISOString()}
           initialContactPhone={row.booking.contactPhone}
           initialPickupAddress={row.booking.pickupAddress}
           carName={getLocalized(row.carName, appLocale)}
+          driverName={row.driverName ?? undefined}
+          driverPhone={row.driverPhone ?? undefined}
           routeName={getLocalized(routeLabel, appLocale)}
           modeLabel={tSearch("withDriver")}
           pickupSummary={formatDhakaDateTime(row.booking.startAt, appLocale)}
@@ -134,6 +143,8 @@ export default async function CheckoutPage({
         bookingCode={bookingId.toUpperCase()}
         isLiveBooking={false}
         carName={car ? getLocalized(car.name, appLocale) : "Sedan"}
+        driverName={car?.driver?.name}
+        driverPhone={car?.driver?.phone}
         routeName={`Dhaka → Pakundia (${distanceKm} km • Excl. tolls)`}
         modeLabel={tSearch("withDriver")}
         pickupSummary={toLocaleDigits(

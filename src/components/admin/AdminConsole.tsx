@@ -5,17 +5,15 @@ import {
   BarChart3,
   CalendarCheck2,
   CarFront,
-  ExternalLink,
-  FileCheck2,
   LogOut,
   MapPin,
   Plus,
   RefreshCw,
-  RotateCcw,
   Search,
   ShieldCheck,
   Trash2,
   Upload,
+  UserCheck,
   UserCog,
   Users,
 } from "lucide-react";
@@ -43,6 +41,7 @@ export interface AdminCarRow {
   modes: string[];
   perKmPaisa: number;
   minFarePaisa: number;
+  driverId: string | null;
   images: string[];
   active: boolean;
 }
@@ -123,7 +122,7 @@ interface AdminConsoleProps {
   initialDrivers: AdminDriverRow[];
   initialBookings: AdminBookingRow[];
   initialRefunds: AdminRefundRow[];
-  initialDocuments: AdminDocumentRow[];
+  initialDocuments?: AdminDocumentRow[];
   initialStaff: AdminStaffRow[];
   initialAnalytics: AnalyticsSnapshot;
 }
@@ -131,11 +130,18 @@ interface AdminConsoleProps {
 type TabId =
   | "analytics"
   | "bookings"
-  | "documents"
   | "cars"
   | "routes"
   | "drivers"
   | "staff";
+
+type BookingStatusFilter =
+  | "all"
+  | "confirmed"
+  | "ongoing"
+  | "pending_payment"
+  | "completed"
+  | "cancelled";
 
 const CAR_IMAGE_PRESETS = [
   { label: "Sedan Studio", value: "/images/car-sedan.jpg" },
@@ -152,7 +158,6 @@ export function AdminConsole({
   initialDrivers,
   initialBookings,
   initialRefunds,
-  initialDocuments,
   initialStaff,
   initialAnalytics,
 }: AdminConsoleProps) {
@@ -161,6 +166,8 @@ export function AdminConsole({
   const isAdmin = user.role === "admin";
 
   const [tab, setTab] = React.useState<TabId>("analytics");
+  const [bookingStatusFilter, setBookingStatusFilter] =
+    React.useState<BookingStatusFilter>("all");
   const [searchTerm, setSearchTerm] = React.useState("");
   const [analytics, setAnalytics] = React.useState(initialAnalytics);
   const [cars, setCars] = React.useState(initialCars);
@@ -169,7 +176,6 @@ export function AdminConsole({
   const [drivers, setDrivers] = React.useState(initialDrivers);
   const [bookings, setBookings] = React.useState(initialBookings);
   const [refunds, setRefunds] = React.useState(initialRefunds);
-  const [documents, setDocuments] = React.useState(initialDocuments);
   const [staffMembers, setStaffMembers] = React.useState(initialStaff);
   const [uploadingPhoto, setUploadingPhoto] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
@@ -183,6 +189,11 @@ export function AdminConsole({
   const [carPerKmTaka, setCarPerKmTaka] = React.useState("28");
   const [carMinFareTaka, setCarMinFareTaka] = React.useState("1200");
   const [carImage, setCarImage] = React.useState("/images/car-sedan.jpg");
+  const [carDriverMode, setCarDriverMode] = React.useState<"new" | "existing">("new");
+  const [carDriverId, setCarDriverId] = React.useState("");
+  const [carDriverName, setCarDriverName] = React.useState("");
+  const [carDriverPhone, setCarDriverPhone] = React.useState("");
+  const [carDriverLicence, setCarDriverLicence] = React.useState("");
 
   const [routeNameEn, setRouteNameEn] = React.useState("");
   const [routeNameBn, setRouteNameBn] = React.useState("");
@@ -205,13 +216,12 @@ export function AdminConsole({
   const q = searchTerm.trim().toLowerCase();
 
   async function refreshAll() {
-    const [carsRes, routesRes, driversRes, bookingsRes, docsRes, analyticsRes] =
+    const [carsRes, routesRes, driversRes, bookingsRes, analyticsRes] =
       await Promise.all([
         fetch("/api/admin/cars"),
         fetch("/api/admin/routes"),
         fetch("/api/admin/drivers"),
         fetch("/api/admin/bookings"),
-        fetch("/api/admin/documents"),
         fetch("/api/admin/analytics"),
       ]);
     if (carsRes.ok) setCars((await carsRes.json()).cars);
@@ -226,7 +236,6 @@ export function AdminConsole({
       setBookings(d.bookings);
       setRefunds(d.refunds);
     }
-    if (docsRes.ok) setDocuments((await docsRes.json()).documents);
     if (analyticsRes.ok) setAnalytics((await analyticsRes.json()).analytics);
     if (isAdmin) {
       const staffRes = await fetch("/api/admin/staff");
@@ -273,28 +282,6 @@ export function AdminConsole({
     toast.success(okMsg);
   }
 
-  async function handleReviewDocument(
-    id: string,
-    status: "approved" | "rejected"
-  ) {
-    const reviewNote =
-      status === "rejected"
-        ? "Unclear document photo. Please re-upload a clear copy."
-        : undefined;
-    const res = await fetch("/api/admin/documents", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status, reviewNote }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      toast.error(data.error ?? "Document review failed");
-      return;
-    }
-    await refreshAll();
-    toast.success(`Document marked ${status}.`);
-  }
-
   async function handleCarPhotoUpload(file: File | null) {
     if (!file) return;
     setUploadingPhoto(true);
@@ -333,6 +320,14 @@ export function AdminConsole({
           perKmTaka: Number(carPerKmTaka),
           minFareTaka: Number(carMinFareTaka),
           image: carImage,
+          driverMode: carDriverMode,
+          ...(carDriverMode === "existing"
+            ? { driverId: carDriverId }
+            : {
+                driverName: carDriverName,
+                driverPhone: carDriverPhone,
+                driverLicenceNo: carDriverLicence,
+              }),
         }),
       });
       const data = await res.json();
@@ -343,11 +338,31 @@ export function AdminConsole({
       setCarNameEn("");
       setCarNameBn("");
       setCarPlate("");
+      setCarDriverId("");
+      setCarDriverName("");
+      setCarDriverPhone("");
+      setCarDriverLicence("");
       await refreshAll();
-      toast.success("Car added to PostgreSQL fleet.");
+      toast.success("Car and dedicated driver saved to PostgreSQL.");
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handleAssignCarDriver(carId: string, driverId: string) {
+    if (!driverId) return;
+    const res = await fetch("/api/admin/cars", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: carId, driverId }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      toast.error(data.error ?? "Could not assign driver to car");
+      return;
+    }
+    await refreshAll();
+    toast.success("Car driver updated.");
   }
 
   async function handleToggleCar(id: string, active: boolean) {
@@ -529,17 +544,22 @@ export function AdminConsole({
     toast.success("Staff access revoked.");
   }
 
-  const pendingDocsCount = documents.filter((d) => d.status === "pending").length;
   const pendingRefundsCount = refunds.filter((r) => r.status === "requested").length;
 
-  const filteredBookings = bookings.filter(
-    (b) =>
+  const filteredBookings = bookings.filter((b) => {
+    const matchesStatus =
+      bookingStatusFilter === "all" ||
+      (bookingStatusFilter === "cancelled"
+        ? b.status === "cancelled" || b.status === "expired"
+        : b.status === bookingStatusFilter);
+    const matchesQuery =
       !q ||
       b.code.toLowerCase().includes(q) ||
       b.customerPhone.includes(q) ||
       b.carName.en.toLowerCase().includes(q) ||
-      b.routeName.en.toLowerCase().includes(q)
-  );
+      b.routeName.en.toLowerCase().includes(q);
+    return matchesStatus && matchesQuery;
+  });
   const filteredCars = cars.filter(
     (c) =>
       !q ||
@@ -562,120 +582,110 @@ export function AdminConsole({
   const navItems = [
     {
       id: "analytics" as const,
-      label: "Business Charts",
+      label: "Overview & Charts",
       count: undefined as number | undefined,
+      highlight: false,
       icon: BarChart3,
     },
     {
       id: "bookings" as const,
       label: "Bookings",
       count: bookings.length,
+      highlight: pendingRefundsCount > 0,
       icon: CalendarCheck2,
     },
-    {
-      id: "documents" as const,
-      label: "Documents",
-      count: pendingDocsCount,
-      highlight: pendingDocsCount > 0,
-      icon: FileCheck2,
-    },
-    { id: "cars" as const, label: "Fleet Cars", count: cars.length, icon: CarFront },
-    { id: "routes" as const, label: "Routes & Fares", count: routes.length, icon: MapPin },
-    { id: "drivers" as const, label: "Drivers", count: drivers.length, icon: Users },
+    { id: "cars" as const, label: "Fleet & Cars", count: cars.length, highlight: false, icon: CarFront },
+    { id: "drivers" as const, label: "Drivers", count: drivers.length, highlight: false, icon: Users },
+    { id: "routes" as const, label: "Routes", count: routes.length, highlight: false, icon: MapPin },
     ...(isAdmin
       ? [
           {
             id: "staff" as const,
             label: "Team & Roles",
             count: staffMembers.length,
+            highlight: false,
             icon: UserCog,
           },
         ]
       : []),
   ];
 
+  const bookingFilterTabs: { id: BookingStatusFilter; label: string; count: number }[] = [
+    { id: "all", label: "All", count: bookings.length },
+    {
+      id: "confirmed",
+      label: "Confirmed",
+      count: bookings.filter((b) => b.status === "confirmed").length,
+    },
+    {
+      id: "ongoing",
+      label: "On Trip",
+      count: bookings.filter((b) => b.status === "ongoing").length,
+    },
+    {
+      id: "pending_payment",
+      label: "Pending",
+      count: bookings.filter((b) => b.status === "pending_payment").length,
+    },
+    {
+      id: "completed",
+      label: "Completed",
+      count: bookings.filter((b) => b.status === "completed").length,
+    },
+    {
+      id: "cancelled",
+      label: "Cancelled",
+      count: bookings.filter(
+        (b) => b.status === "cancelled" || b.status === "expired"
+      ).length,
+    },
+  ];
+
   return (
-    <div className="mx-auto max-w-7xl px-5 py-9 sm:px-8 lg:px-10 lg:py-12">
-      {/* Clean Minimal Admin Header */}
-      <div className="mb-8 flex flex-col gap-5 rounded-3xl border border-border-warm bg-surface p-6 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-8">
+    <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+      {/* Executive Workspace Header */}
+      <div className="mb-7 flex flex-col gap-4 rounded-2xl border border-border-warm bg-surface px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <Badge tone="secondary">
+          <div className="mb-1.5 flex flex-wrap items-center gap-2">
+            <Badge tone="secondary" className="whitespace-nowrap">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              {user.role.toUpperCase()} • {user.phone}
+              <span>
+                {user.role.toUpperCase()} • {user.phone}
+              </span>
             </Badge>
-            <Badge tone="neutral">Chauffeur Fleet • Per-KM Pricing</Badge>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border-warm bg-canvas px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
+              <span className="h-1.5 w-1.5 rounded-full bg-secondary" />
+              Chauffeur Fleet Console
+            </span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+          <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">
             RT Fleet Operations
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button variant="outline" size="sm" onClick={handleRunCleanup} className="px-4">
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            <span>Sync & Release Holds</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={handleRunCleanup} className="px-3.5">
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Sync &amp; Release Holds</span>
           </Button>
-          <Button variant="ghost" size="sm" onClick={handleLogout} className="px-4">
-            <LogOut className="h-4 w-4" aria-hidden="true" />
+          <Button variant="ghost" size="sm" onClick={handleLogout} className="px-3.5">
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Sign out</span>
           </Button>
         </div>
       </div>
 
-      {/* KPI Strip */}
-      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">
-        {[
-          {
-            label: "Total Bookings",
-            value: bookings.length,
-            icon: CalendarCheck2,
-            tone: "bg-secondary-soft text-secondary",
-          },
-          {
-            label: "Pending Docs",
-            value: pendingDocsCount,
-            icon: FileCheck2,
-            tone: "bg-primary-soft text-primary",
-          },
-          {
-            label: "Refund Queue",
-            value: pendingRefundsCount,
-            icon: RotateCcw,
-            tone: "bg-accent-soft text-ink",
-          },
-          {
-            label: "Active Fleet",
-            value: cars.filter((c) => c.active).length,
-            icon: CarFront,
-            tone: "bg-surface-warm text-ink",
-          },
-        ].map((kpi) => {
-          const Icon = kpi.icon;
-          return (
-            <Card key={kpi.label} className="flex items-center gap-4 p-5 sm:p-6">
-              <span
-                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${kpi.tone}`}
-              >
-                <Icon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-xs font-semibold text-ink-muted">{kpi.label}</p>
-                <p className="mt-0.5 text-2xl font-bold tabular-nums text-ink">
-                  {kpi.value}
-                </p>
-              </div>
-            </Card>
-          );
-        })}
-      </div>
-
       {/* Sidebar + Main Workspace Grid */}
-      <div className="grid gap-7 lg:grid-cols-12 lg:gap-8">
-        {/* Sidebar Rail */}
+      <div className="grid gap-6 lg:grid-cols-12 lg:gap-7">
+        {/* Executive Sidebar Rail */}
         <aside className="lg:col-span-3">
-          <Card className="p-3.5 lg:sticky lg:top-24">
-            <div className="flex gap-2 overflow-x-auto lg:flex-col lg:gap-1.5">
+          <Card className="rounded-2xl p-3 shadow-none lg:sticky lg:top-24">
+            <div className="mb-2 hidden px-3 pt-1.5 lg:block">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-subtle">
+                Workspace
+              </p>
+            </div>
+            <div className="flex gap-1.5 overflow-x-auto lg:flex-col lg:gap-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = tab === item.id;
@@ -688,20 +698,20 @@ export function AdminConsole({
                       setSearchTerm("");
                     }}
                     className={cn(
-                      "flex min-h-12 shrink-0 items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-sm font-semibold transition-all cursor-pointer",
+                      "flex h-11 shrink-0 items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-semibold transition-all cursor-pointer",
                       active
-                        ? "bg-ink text-white shadow-xs"
+                        ? "bg-ink text-white"
                         : "text-ink-muted hover:bg-surface-warm hover:text-ink"
                     )}
                   >
-                    <span className="flex items-center gap-3 whitespace-nowrap">
+                    <span className="flex items-center gap-2.5 whitespace-nowrap">
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>{item.label}</span>
                     </span>
                     {typeof item.count === "number" && (
                       <span
                         className={cn(
-                          "rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums",
+                          "rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums",
                           active
                             ? "bg-white/15 text-white"
                             : item.highlight
@@ -716,13 +726,25 @@ export function AdminConsole({
                 );
               })}
             </div>
+
+            {pendingRefundsCount > 0 && (
+              <div className="mt-3 hidden rounded-xl border border-primary/20 bg-primary-soft/60 p-3 text-xs lg:block">
+                <p className="font-bold text-primary">
+                  {pendingRefundsCount} Refund Request
+                  {pendingRefundsCount > 1 ? "s" : ""}
+                </p>
+                <p className="mt-0.5 text-[11px] text-ink-muted">
+                  Review inside Bookings tab.
+                </p>
+              </div>
+            )}
           </Card>
         </aside>
 
         {/* Main Workspace Column */}
-        <div className="space-y-6 lg:col-span-9">
+        <div className="space-y-5 lg:col-span-9">
           {/* Live Search Bar */}
-          {tab !== "analytics" && tab !== "documents" && tab !== "staff" && (
+          {tab !== "analytics" && tab !== "staff" && (
             <div className="relative">
               <Search
                 className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle"
@@ -793,16 +815,52 @@ export function AdminConsole({
                 </Card>
               )}
 
+              {/* Booking Status Filter Pills */}
+              <div className="flex flex-wrap items-center gap-2">
+                {bookingFilterTabs.map((item) => {
+                  const active = bookingStatusFilter === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setBookingStatusFilter(item.id)}
+                      className={cn(
+                        "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors cursor-pointer",
+                        active
+                          ? "border-ink bg-ink text-white"
+                          : "border-border-warm bg-surface text-ink-muted hover:border-border-strong hover:text-ink"
+                      )}
+                    >
+                      <span>{item.label}</span>
+                      <span
+                        className={cn(
+                          "rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
+                          active
+                            ? "bg-white/20 text-white"
+                            : "bg-surface-warm text-ink-muted"
+                        )}
+                      >
+                        {item.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
               {filteredBookings.length === 0 ? (
-                <Card className="p-10 text-center text-sm text-ink-muted">
-                  No matching bookings found.
+                <Card className="rounded-2xl p-10 text-center text-sm text-ink-muted shadow-none">
+                  No bookings match this filter.
                 </Card>
               ) : (
-                <div className="space-y-3">
-                  {filteredBookings.map((b) => (
-                    <Card key={b.id} className="p-5">
-                      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-                        <div>
+                <div className="divide-y divide-border-warm overflow-hidden rounded-2xl border border-border-warm bg-surface">
+                  {filteredBookings.map((b) => {
+                    const assignedDriver = drivers.find((d) => d.id === b.driverId);
+                    return (
+                      <div
+                        key={b.id}
+                        className="flex flex-col gap-4 p-5 transition-colors hover:bg-canvas/60 xl:flex-row xl:items-center xl:justify-between"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-mono text-xs font-bold text-ink">
                               {b.code}
@@ -815,72 +873,44 @@ export function AdminConsole({
                                   ? "accent"
                                   : "primary"
                               }
+                              className="whitespace-nowrap"
                             >
-                              {b.status.toUpperCase()}
+                              {b.status.replace("_", " ").toUpperCase()}
                             </Badge>
-                            <Badge tone="neutral">
-                              {b.mode.replace("_", " ")}
-                            </Badge>
-                            {b.mode === "self_drive" && (
-                              <Badge
-                                tone={
-                                  b.docStatus === "approved"
-                                    ? "secondary"
-                                    : b.docStatus === "rejected"
-                                    ? "primary"
-                                    : "accent"
-                                }
-                              >
-                                DOCS: {b.docStatus.toUpperCase()}
-                              </Badge>
+                            {assignedDriver && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-surface-warm px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
+                                <UserCheck className="h-3 w-3 text-secondary" />
+                                <span>
+                                  {assignedDriver.name} • {assignedDriver.phone}
+                                </span>
+                              </span>
                             )}
                           </div>
-                          <h3 className="mt-1.5 text-base font-bold text-ink">
-                            {b.carName.en}{" "}
-                            <span className="font-mono text-xs font-normal text-ink-muted">
-                              ({b.carPlate})
+
+                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            <h3 className="text-sm font-bold text-ink sm:text-base">
+                              {b.carName.en}
+                            </h3>
+                            <span className="font-mono text-[11px] text-ink-subtle">
+                              {b.carPlate}
                             </span>
-                          </h3>
+                          </div>
+
                           <p className="text-xs text-ink-muted">
-                            {b.routeName.en} •{" "}
-                            {formatDhakaDateTime(b.startAt, "en")} BST •{" "}
-                            {b.customerPhone}
+                            <span className="font-semibold text-ink">
+                              {b.routeName.en}
+                            </span>{" "}
+                            • {formatDhakaDateTime(b.startAt, "en")} BST • Customer:{" "}
+                            <span className="font-mono font-medium text-ink">
+                              {b.customerPhone}
+                            </span>
                           </p>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="mr-2 text-lg font-bold tabular-nums text-ink">
+                        <div className="flex shrink-0 flex-wrap items-center gap-2.5 xl:justify-end">
+                          <span className="mr-1 text-base font-bold tabular-nums text-ink sm:text-lg">
                             {formatPaisa(b.pricePaisa, locale)}
                           </span>
-
-                          {b.mode === "with_driver" &&
-                            (b.status === "confirmed" || b.status === "ongoing") && (
-                              <select
-                                aria-label="Assign driver"
-                                value={b.driverId ?? ""}
-                                onChange={(e) => {
-                                  if (!e.target.value) return;
-                                  handleBookingAction(
-                                    {
-                                      action: "assign_driver",
-                                      bookingId: b.id,
-                                      driverId: e.target.value,
-                                    },
-                                    "Driver assigned and driver_slots locked."
-                                  );
-                                }}
-                                className="h-10 rounded-xl border border-border-warm bg-canvas px-3 text-xs font-semibold text-ink"
-                              >
-                                <option value="">Assign driver...</option>
-                                {drivers
-                                  .filter((d) => d.active)
-                                  .map((d) => (
-                                    <option key={d.id} value={d.id}>
-                                      {d.name}
-                                    </option>
-                                  ))}
-                              </select>
-                            )}
 
                           {b.status === "confirmed" && (
                             <Button
@@ -897,7 +927,7 @@ export function AdminConsole({
                                 )
                               }
                             >
-                              Handover
+                              Start Trip
                             </Button>
                           )}
 
@@ -921,81 +951,9 @@ export function AdminConsole({
                           )}
                         </div>
                       </div>
-                    </Card>
-                  ))}
+                    );
+                  })}
                 </div>
-              )}
-            </div>
-          )}
-
-          {/* DOCUMENTS */}
-          {tab === "documents" && (
-            <div className="space-y-3">
-              {documents.length === 0 ? (
-                <Card className="p-10 text-center text-sm text-ink-muted">
-                  No self-drive documents uploaded yet.
-                </Card>
-              ) : (
-                documents.map((doc) => (
-                  <Card
-                    key={doc.id}
-                    className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-ink">
-                          {doc.type === "nid"
-                            ? "National ID (NID)"
-                            : "Driving Licence"}
-                        </span>
-                        <Badge
-                          tone={
-                            doc.status === "approved"
-                              ? "secondary"
-                              : doc.status === "rejected"
-                              ? "primary"
-                              : "accent"
-                          }
-                        >
-                          {doc.status.toUpperCase()}
-                        </Badge>
-                      </div>
-                      <p className="mt-0.5 text-xs text-ink-muted">
-                        Customer: {doc.userPhone} ({doc.userName || "Customer"})
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <a
-                        href={`/api/documents/${doc.id}/file`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border-warm bg-surface px-3 text-xs font-semibold text-ink hover:bg-surface-warm"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        <span>View File</span>
-                      </a>
-                      {doc.status !== "approved" && (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => handleReviewDocument(doc.id, "approved")}
-                        >
-                          Approve
-                        </Button>
-                      )}
-                      {doc.status !== "rejected" && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleReviewDocument(doc.id, "rejected")}
-                        >
-                          Reject
-                        </Button>
-                      )}
-                    </div>
-                  </Card>
-                ))
               )}
             </div>
           )}
@@ -1110,76 +1068,192 @@ export function AdminConsole({
                       required
                       className="h-11 rounded-xl border border-border-warm bg-canvas px-3 text-sm font-medium text-ink"
                     />
-                    <Button type="submit" size="sm" disabled={busy}>
-                      Save Car
+
+                    {/* Dedicated Driver Assignment (1 driver = 1 car) */}
+                    <div className="rounded-2xl border border-border-warm bg-surface-warm/50 p-4 sm:col-span-2 lg:col-span-3">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold uppercase tracking-wider text-ink">
+                          Assigned Car Driver (Required)
+                        </span>
+                        <div className="inline-flex rounded-xl border border-border-warm bg-surface p-0.5 text-xs font-semibold">
+                          <button
+                            type="button"
+                            onClick={() => setCarDriverMode("new")}
+                            className={cn(
+                              "rounded-lg px-3 py-1 transition-colors cursor-pointer",
+                              carDriverMode === "new"
+                                ? "bg-ink text-white"
+                                : "text-ink-muted hover:text-ink"
+                            )}
+                          >
+                            New Driver
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCarDriverMode("existing")}
+                            className={cn(
+                              "rounded-lg px-3 py-1 transition-colors cursor-pointer",
+                              carDriverMode === "existing"
+                                ? "bg-ink text-white"
+                                : "text-ink-muted hover:text-ink"
+                            )}
+                          >
+                            Existing Unassigned
+                          </button>
+                        </div>
+                      </div>
+
+                      {carDriverMode === "new" ? (
+                        <div className="grid gap-3 sm:grid-cols-3">
+                          <input
+                            value={carDriverName}
+                            onChange={(e) => setCarDriverName(e.target.value)}
+                            placeholder="Driver full name"
+                            required
+                            className="h-11 rounded-xl border border-border-warm bg-surface px-3.5 text-sm font-medium text-ink focus:border-primary focus:outline-none"
+                          />
+                          <input
+                            value={carDriverPhone}
+                            onChange={(e) => setCarDriverPhone(e.target.value)}
+                            placeholder="Driver phone (017XXXXXXXX)"
+                            required
+                            className="h-11 rounded-xl border border-border-warm bg-surface px-3.5 text-sm font-medium text-ink focus:border-primary focus:outline-none"
+                          />
+                          <input
+                            value={carDriverLicence}
+                            onChange={(e) => setCarDriverLicence(e.target.value)}
+                            placeholder="Driving licence no"
+                            required
+                            className="h-11 rounded-xl border border-border-warm bg-surface px-3.5 text-sm font-medium text-ink focus:border-primary focus:outline-none"
+                          />
+                        </div>
+                      ) : (
+                        <select
+                          value={carDriverId}
+                          onChange={(e) => setCarDriverId(e.target.value)}
+                          required
+                          className="h-11 w-full rounded-xl border border-border-warm bg-surface px-3 text-sm font-semibold text-ink"
+                        >
+                          <option value="">Select an unassigned driver...</option>
+                          {drivers
+                            .filter(
+                              (d) =>
+                                d.active &&
+                                !cars.some((existingCar) => existingCar.driverId === d.id)
+                            )
+                            .map((d) => (
+                              <option key={d.id} value={d.id}>
+                                {d.name} • {d.phone} ({d.licenceNo})
+                              </option>
+                            ))}
+                        </select>
+                      )}
+                    </div>
+
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={busy}
+                      className="sm:col-span-2 lg:col-span-3"
+                    >
+                      Save Car &amp; Driver
                     </Button>
                   </form>
                 </Card>
               )}
 
               <div className="space-y-3">
-                {filteredCars.map((car) => (
-                  <Card
-                    key={car.id}
-                    className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="flex items-center gap-3.5">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={car.images[0] ?? "/images/car-sedan.jpg"}
-                        alt={car.name.en}
-                        width={96}
-                        height={64}
-                        className="h-16 w-24 shrink-0 rounded-2xl bg-surface-warm object-cover"
-                      />
-                      <div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <h3 className="font-bold text-ink">{car.name.en}</h3>
-                          <Badge tone={car.active ? "secondary" : "neutral"}>
-                            {car.active ? "Active" : "Paused"}
-                          </Badge>
+                {filteredCars.map((car) => {
+                  const assignedDriver = drivers.find((d) => d.id === car.driverId);
+                  const availableDrivers = drivers.filter(
+                    (d) =>
+                      d.active &&
+                      (d.id === car.driverId ||
+                        !cars.some((other) => other.driverId === d.id))
+                  );
+                  return (
+                    <Card
+                      key={car.id}
+                      className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="flex items-center gap-3.5">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={car.images[0] ?? "/images/car-sedan.jpg"}
+                          alt={car.name.en}
+                          width={96}
+                          height={64}
+                          className="h-16 w-24 shrink-0 rounded-2xl bg-surface-warm object-cover"
+                        />
+                        <div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <h3 className="font-bold text-ink">{car.name.en}</h3>
+                            <Badge tone={car.active ? "secondary" : "neutral"}>
+                              {car.active ? "Active" : "Paused"}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-ink-muted">
+                            {car.plate} • {car.type.toUpperCase()} • {car.seats} seats •{" "}
+                            <strong className="text-ink">
+                              ৳{Math.round(car.perKmPaisa / 100)}/km
+                            </strong>{" "}
+                            (min ৳{Math.round(car.minFarePaisa / 100)})
+                          </p>
+                          <p className="mt-1 text-xs font-semibold text-secondary">
+                            {assignedDriver
+                              ? `Driver: ${assignedDriver.name} • ${assignedDriver.phone} (${assignedDriver.licenceNo})`
+                              : "No driver assigned yet"}
+                          </p>
                         </div>
-                        <p className="text-xs text-ink-muted">
-                          {car.plate} • {car.type.toUpperCase()} • {car.seats} seats •{" "}
-                          <strong className="text-ink">
-                            ৳{Math.round(car.perKmPaisa / 100)}/km
-                          </strong>{" "}
-                          (min ৳{Math.round(car.minFarePaisa / 100)})
-                        </p>
                       </div>
-                    </div>
 
-                    {isAdmin && (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            handleUpdateCarRate(car.id, car.perKmPaisa)
-                          }
-                        >
-                          Edit ৳/km
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleToggleCar(car.id, car.active)}
-                        >
-                          {car.active ? "Pause" : "Activate"}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`Delete ${car.name.en}`}
-                          onClick={() => handleDeleteCar(car.id)}
-                          className="text-primary hover:bg-primary-soft"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    )}
-                  </Card>
-                ))}
+                      {isAdmin && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <select
+                            aria-label={`Assigned driver for ${car.name.en}`}
+                            value={car.driverId ?? ""}
+                            onChange={(e) =>
+                              handleAssignCarDriver(car.id, e.target.value)
+                            }
+                            className="h-9 rounded-xl border border-border-warm bg-canvas px-2.5 text-xs font-semibold text-ink"
+                          >
+                            <option value="">Assign driver...</option>
+                            {availableDrivers.map((d) => (
+                              <option key={d.id} value={d.id}>
+                                {d.name}
+                              </option>
+                            ))}
+                          </select>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              handleUpdateCarRate(car.id, car.perKmPaisa)
+                            }
+                          >
+                            Edit ৳/km
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleToggleCar(car.id, car.active)}
+                          >
+                            {car.active ? "Pause" : "Activate"}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Delete ${car.name.en}`}
+                            onClick={() => handleDeleteCar(car.id)}
+                            className="text-primary hover:bg-primary-soft"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      )}
+                    </Card>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -1394,31 +1468,41 @@ export function AdminConsole({
               </Card>
 
               <div className="space-y-3">
-                {filteredDrivers.map((driver) => (
-                  <Card
-                    key={driver.id}
-                    className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-bold text-ink">{driver.name}</h3>
-                        <Badge tone={driver.active ? "secondary" : "neutral"}>
-                          {driver.active ? "Active" : "Inactive"}
-                        </Badge>
-                      </div>
-                      <p className="mt-0.5 text-xs text-ink-muted">
-                        {driver.phone} • {driver.licenceNo}
-                      </p>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleToggleDriver(driver.id, driver.active)}
+                {filteredDrivers.map((driver) => {
+                  const ownedCar = cars.find((c) => c.driverId === driver.id);
+                  return (
+                    <Card
+                      key={driver.id}
+                      className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
                     >
-                      {driver.active ? "Deactivate" : "Activate"}
-                    </Button>
-                  </Card>
-                ))}
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-bold text-ink">{driver.name}</h3>
+                          <Badge tone={driver.active ? "secondary" : "neutral"}>
+                            {driver.active ? "Active" : "Inactive"}
+                          </Badge>
+                          {ownedCar ? (
+                            <Badge tone="neutral">
+                              Car: {ownedCar.name.en} ({ownedCar.plate})
+                            </Badge>
+                          ) : (
+                            <Badge tone="accent">Unassigned</Badge>
+                          )}
+                        </div>
+                        <p className="mt-0.5 text-xs text-ink-muted">
+                          {driver.phone} • {driver.licenceNo}
+                        </p>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleToggleDriver(driver.id, driver.active)}
+                      >
+                        {driver.active ? "Deactivate" : "Activate"}
+                      </Button>
+                    </Card>
+                  );
+                })}
               </div>
             </div>
           )}

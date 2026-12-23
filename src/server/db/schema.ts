@@ -94,6 +94,23 @@ export const documents = pgTable(
   (t) => [index("documents_user_idx").on(t.userId)]
 );
 
+export const drivers = pgTable(
+  "drivers",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    name: text("name").notNull(),
+    phone: text("phone").notNull(),
+    licenceNo: text("licence_no").notNull(),
+    active: boolean("active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("drivers_phone_unique").on(t.phone),
+    uniqueIndex("drivers_licence_unique").on(t.licenceNo),
+  ]
+);
+
 export const cars = pgTable(
   "cars",
   {
@@ -111,6 +128,9 @@ export const cars = pgTable(
     modes: text("modes").array().notNull(),
     perKmPaisa: integer("per_km_paisa").notNull().default(3000),
     minFarePaisa: integer("min_fare_paisa").notNull().default(120000),
+    driverId: uuid("driver_id").references(() => drivers.id, {
+      onDelete: "set null",
+    }),
     accentBadge: jsonb("accent_badge").$type<LocalizedJson | null>(),
     active: boolean("active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -119,23 +139,6 @@ export const cars = pgTable(
   (t) => [
     uniqueIndex("cars_slug_unique").on(t.slug),
     uniqueIndex("cars_plate_unique").on(t.plate),
-  ]
-);
-
-export const drivers = pgTable(
-  "drivers",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    name: text("name").notNull(),
-    phone: text("phone").notNull(),
-    licenceNo: text("licence_no").notNull(),
-    active: boolean("active").notNull().default(true),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-  },
-  (t) => [
-    uniqueIndex("drivers_phone_unique").on(t.phone),
-    uniqueIndex("drivers_licence_unique").on(t.licenceNo),
   ]
 );
 

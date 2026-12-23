@@ -6,7 +6,7 @@ const globalForRedis = globalThis as unknown as {
 };
 
 export const CACHE_KEYS = {
-  PUBLIC_CATALOG: "rt:catalog:public:v1",
+  PUBLIC_CATALOG: "rt:catalog:public:v2",
   ADMIN_ANALYTICS: "rt:analytics:admin:v1",
   geoSearch: (query: string) =>
     `rt:geo:search:v1:${query.trim().toLowerCase().replace(/\s+/g, " ")}`,

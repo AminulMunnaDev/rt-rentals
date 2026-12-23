@@ -45,9 +45,11 @@ export async function CarCard({
           loading={priority ? "eager" : "lazy"}
           className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />
-        <span className="absolute left-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full bg-surface/92 px-3 py-1 text-[11px] font-semibold text-secondary shadow-2xs backdrop-blur-sm">
-          <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{t("driverIncluded")}</span>
+        <span className="absolute left-3.5 top-3.5 inline-flex max-w-[85%] items-center gap-1.5 rounded-full bg-surface/92 px-3 py-1 text-[11px] font-semibold text-secondary shadow-2xs backdrop-blur-sm">
+          <UserCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="truncate">
+            {car.driver ? car.driver.name : t("driverIncluded")}
+          </span>
         </span>
       </Link>
 

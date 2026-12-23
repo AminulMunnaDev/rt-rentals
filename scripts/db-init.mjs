@@ -80,6 +80,18 @@ CREATE TABLE IF NOT EXISTS documents (
 );
 CREATE INDEX IF NOT EXISTS documents_user_idx ON documents (user_id);
 
+CREATE TABLE IF NOT EXISTS drivers (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  phone text NOT NULL,
+  licence_no text NOT NULL,
+  active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS drivers_phone_unique ON drivers (phone);
+CREATE UNIQUE INDEX IF NOT EXISTS drivers_licence_unique ON drivers (licence_no);
+
 CREATE TABLE IF NOT EXISTS cars (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slug text NOT NULL,
@@ -95,6 +107,7 @@ CREATE TABLE IF NOT EXISTS cars (
   modes text[] NOT NULL,
   per_km_paisa integer NOT NULL DEFAULT 3000,
   min_fare_paisa integer NOT NULL DEFAULT 120000,
+  driver_id uuid REFERENCES drivers(id) ON DELETE SET NULL,
   accent_badge jsonb,
   active boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -102,18 +115,6 @@ CREATE TABLE IF NOT EXISTS cars (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS cars_slug_unique ON cars (slug);
 CREATE UNIQUE INDEX IF NOT EXISTS cars_plate_unique ON cars (plate);
-
-CREATE TABLE IF NOT EXISTS drivers (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  name text NOT NULL,
-  phone text NOT NULL,
-  licence_no text NOT NULL,
-  active boolean NOT NULL DEFAULT true,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE UNIQUE INDEX IF NOT EXISTS drivers_phone_unique ON drivers (phone);
-CREATE UNIQUE INDEX IF NOT EXISTS drivers_licence_unique ON drivers (licence_no);
 
 CREATE TABLE IF NOT EXISTS routes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -209,6 +210,8 @@ CREATE INDEX IF NOT EXISTS refunds_payment_idx ON refunds (payment_id);
 
 ALTER TABLE cars ADD COLUMN IF NOT EXISTS per_km_paisa integer NOT NULL DEFAULT 3000;
 ALTER TABLE cars ADD COLUMN IF NOT EXISTS min_fare_paisa integer NOT NULL DEFAULT 120000;
+ALTER TABLE cars ADD COLUMN IF NOT EXISTS driver_id uuid REFERENCES drivers(id) ON DELETE SET NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS cars_driver_id_unique ON cars (driver_id) WHERE driver_id IS NOT NULL;
 ALTER TABLE bookings ALTER COLUMN route_id DROP NOT NULL;
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS from_name text NOT NULL DEFAULT '';
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS to_name text NOT NULL DEFAULT '';

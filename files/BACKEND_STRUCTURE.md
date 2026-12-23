@@ -17,7 +17,7 @@ src/
 | users | id, phone (unique), name, role, created_at |
 | otps | id, phone, code_hash, expires_at, attempts, created_at |
 | documents | id, user_id (FK), type, file_key, status, reviewed_by (FK), created_at |
-| cars | id, name (jsonb {en,bn}), type, plate (unique), seats, images (jsonb), modes (text[]), per_km_paisa, min_fare_paisa, active |
+| cars | id, name (jsonb {en,bn}), type, plate (unique), seats, images (jsonb), modes (text[]), per_km_paisa, min_fare_paisa, driver_id (unique FK → drivers), active |
 | drivers | id, name, phone, licence_no, active |
 | routes | id, name (jsonb {en,bn}), duration_minutes, active |
 | route_prices | id, route_id (FK), car_type, mode, price_paisa (unique on route_id, car_type, mode) |
@@ -54,8 +54,9 @@ Store money as integers (paisa) and timestamps as `timestamptz` in UTC; display 
 | GET | /api/bookings, /api/bookings/:id | own bookings |
 | POST | /api/bookings/:id/cancel | request cancellation |
 | POST | /api/documents | upload |
-| POST | /api/payments/init | start payment |
-| POST | /api/payments/callback | gateway notification |
+| POST | /api/payments/stripe/checkout | create Stripe Hosted Checkout session (BDT) |
+| POST | /api/payments/stripe/webhook | signature-verified Stripe webhook (`checkout.session.completed`, `charge.refunded`) |
+| POST | /api/payments/demo | interactive mobile wallet payment simulator |
 | * | /api/admin/... | management (staff or admin) |
 | POST | /api/cron/expire | secret-protected cleanup |
 

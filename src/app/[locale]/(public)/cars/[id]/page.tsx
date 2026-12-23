@@ -7,7 +7,9 @@ import {
   Clock,
   Cog,
   Fuel,
+  IdCard,
   MapPin,
+  PhoneCall,
   ShieldCheck,
   UserCheck,
   Users,
@@ -219,6 +221,50 @@ export default async function CarDetailPage({
               </div>
             </dl>
           </Card>
+
+          {/* Dedicated Chauffeur Card */}
+          {car.driver && (
+            <Card className="p-6 sm:p-7">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-base font-bold text-ink">
+                  <UserCheck className="h-5 w-5 text-secondary" aria-hidden="true" />
+                  <span>
+                    {appLocale === "bn"
+                      ? "নির্ধারিত ড্রাইভারের তথ্য"
+                      : "Assigned Car Driver"}
+                  </span>
+                </h2>
+                <span className="rounded-full bg-secondary-soft px-3 py-1 text-[11px] font-bold text-secondary">
+                  {appLocale === "bn" ? "যাচাইকৃত ড্রাইভার" : "Verified Chauffeur"}
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-4 rounded-2xl border border-border-warm bg-surface-warm/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3.5">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-secondary text-base font-bold text-white">
+                    {car.driver.name.charAt(0).toUpperCase()}
+                  </span>
+                  <div>
+                    <p className="text-base font-bold text-ink">
+                      {car.driver.name}
+                    </p>
+                    <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+                      <IdCard className="h-3.5 w-3.5 text-ink-subtle" aria-hidden="true" />
+                      <span>Licence: {car.driver.licenceNo}</span>
+                    </p>
+                  </div>
+                </div>
+
+                <a
+                  href={`tel:${car.driver.phone}`}
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border-warm bg-surface px-4 text-xs font-bold text-ink transition-colors hover:border-secondary hover:text-secondary"
+                >
+                  <PhoneCall className="h-3.5 w-3.5 text-secondary" aria-hidden="true" />
+                  <span>{car.driver.phone}</span>
+                </a>
+              </div>
+            </Card>
+          )}
 
           <Card className="p-6 sm:p-7">
             <h2 className="mb-4 text-base font-bold text-ink">

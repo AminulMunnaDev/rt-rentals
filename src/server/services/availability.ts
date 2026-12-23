@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, lte } from "drizzle-orm";
-import { bookings, carSlots, cars, driverSlots } from "@/server/db/schema";
+import { bookings, carSlots, cars, drivers, driverSlots } from "@/server/db/schema";
 import { getDb, isDatabaseConfigured } from "@/server/lib/db";
 import { RENTAL_CONFIG } from "@/server/lib/config";
 import {
@@ -71,8 +71,17 @@ export async function searchAvailableCars(params: {
       : estimateDurationMinutes(distanceKm);
 
   const activeCars = await db
-    .select()
+    .select({
+      car: cars,
+      driver: {
+        id: drivers.id,
+        name: drivers.name,
+        phone: drivers.phone,
+        licenceNo: drivers.licenceNo,
+      },
+    })
     .from(cars)
+    .leftJoin(drivers, eq(cars.driverId, drivers.id))
     .where(eq(cars.active, true))
     .orderBy(asc(cars.createdAt));
 
@@ -100,8 +109,8 @@ export async function searchAvailableCars(params: {
   }
 
   const availableCars: AvailableCarResult[] = activeCars
-    .filter((car) => !busyCarIds.has(car.id))
-    .map((car) => ({
+    .filter(({ car }) => !busyCarIds.has(car.id))
+    .map(({ car, driver }) => ({
       id: car.id,
       slug: car.slug,
       name: car.name,
@@ -117,6 +126,7 @@ export async function searchAvailableCars(params: {
       modes: ["with_driver"],
       perKmPaisa: car.perKmPaisa,
       minFarePaisa: car.minFarePaisa,
+      driver: driver?.id ? driver : null,
       accentBadge: car.accentBadge ?? null,
       active: car.active,
       pricePaisa: calculateDistanceFarePaisa({

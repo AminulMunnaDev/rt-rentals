@@ -1,5 +1,5 @@
 import { asc, eq } from "drizzle-orm";
-import { cars, routePrices, routes } from "@/server/db/schema";
+import { cars, drivers, routePrices, routes } from "@/server/db/schema";
 import { getDb, isDatabaseConfigured } from "@/server/lib/db";
 import { CACHE_KEYS, cacheGetOrSet } from "@/server/lib/redis";
 import {
@@ -24,6 +24,13 @@ export interface CatalogRoute {
   active: boolean;
 }
 
+export interface CarDriverInfo {
+  id: string;
+  name: string;
+  phone: string;
+  licenceNo: string;
+}
+
 export interface CatalogCar {
   id: string;
   slug: string;
@@ -40,6 +47,7 @@ export interface CatalogCar {
   modes: RentalMode[];
   perKmPaisa: number;
   minFarePaisa: number;
+  driver: CarDriverInfo | null;
   accentBadge: LocalizedText | null;
   active: boolean;
 }
@@ -68,6 +76,33 @@ const DEFAULT_RATE_BY_TYPE: Record<
   suv: { perKmPaisa: 5200, minFarePaisa: 250000 },
 };
 
+const FALLBACK_DRIVER_BY_TYPE: Record<CarType, CarDriverInfo> = {
+  sedan: {
+    id: "fallback-driver-sedan",
+    name: "Md. Kamrul Hasan",
+    phone: "01712000101",
+    licenceNo: "DL-DK-2019-44821",
+  },
+  crossover: {
+    id: "fallback-driver-crossover",
+    name: "Md. Rafiqul Islam",
+    phone: "01712000102",
+    licenceNo: "DL-DK-2018-99210",
+  },
+  mpv: {
+    id: "fallback-driver-mpv",
+    name: "Sajib Ahmed",
+    phone: "01712000103",
+    licenceNo: "DL-DK-2021-31054",
+  },
+  suv: {
+    id: "fallback-driver-suv",
+    name: "Md. Kamal Hossain",
+    phone: "01712000104",
+    licenceNo: "DL-DK-2020-77612",
+  },
+};
+
 function getFallbackSnapshot(): CatalogSnapshot {
   const fallbackRoutes: CatalogRoute[] = DEMO_ROUTES.map((r) => ({
     ...r,
@@ -82,6 +117,7 @@ function getFallbackSnapshot(): CatalogSnapshot {
     modes: ["with_driver"],
     perKmPaisa: DEFAULT_RATE_BY_TYPE[c.type].perKmPaisa,
     minFarePaisa: DEFAULT_RATE_BY_TYPE[c.type].minFarePaisa,
+    driver: FALLBACK_DRIVER_BY_TYPE[c.type],
     accentBadge: c.accentBadge ?? null,
     active: true,
   }));
@@ -124,8 +160,17 @@ export async function getPublicCatalog(): Promise<CatalogSnapshot> {
             .where(eq(routes.active, true))
             .orderBy(asc(routes.createdAt)),
           db
-            .select()
+            .select({
+              car: cars,
+              driver: {
+                id: drivers.id,
+                name: drivers.name,
+                phone: drivers.phone,
+                licenceNo: drivers.licenceNo,
+              },
+            })
             .from(cars)
+            .leftJoin(drivers, eq(cars.driverId, drivers.id))
             .where(eq(cars.active, true))
             .orderBy(asc(cars.createdAt)),
           db.select().from(routePrices),
@@ -143,7 +188,7 @@ export async function getPublicCatalog(): Promise<CatalogSnapshot> {
             popular: r.popular,
             active: r.active,
           })),
-          cars: dbCars.map((c) => ({
+          cars: dbCars.map(({ car: c, driver }) => ({
             id: c.id,
             slug: c.slug,
             name: c.name,
@@ -159,6 +204,7 @@ export async function getPublicCatalog(): Promise<CatalogSnapshot> {
             modes: ["with_driver"],
             perKmPaisa: c.perKmPaisa,
             minFarePaisa: c.minFarePaisa,
+            driver: driver?.id ? driver : null,
             accentBadge: c.accentBadge ?? null,
             active: c.active,
           })),
