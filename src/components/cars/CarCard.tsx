@@ -1,11 +1,11 @@
-import { ArrowUpRight, UserCheck } from "lucide-react";
+import { Cog, Fuel, UserCheck, Users } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { getLocalized } from "@/lib/demo-catalog";
 import type { CatalogCar } from "@/server/services/catalog";
 import { formatPaisa, toLocaleDigits } from "@/lib/format";
-import { Card } from "@/components/ui/Card";
+import { cn } from "@/lib/cn";
 
 interface CarCardProps {
   car: CatalogCar;
@@ -26,10 +26,10 @@ export async function CarCard({
 }: CarCardProps) {
   const t = await getTranslations("fleet");
   const perKmTaka = Math.round(car.perKmPaisa / 100);
-  const minFareTaka = Math.round(car.minFarePaisa / 100);
+  const bodyRentTaka = Math.round(car.bodyRentPaisa / 100);
 
   return (
-    <Card interactive className="group flex flex-col overflow-hidden">
+    <article className="group tactile-card tactile-card-interactive flex min-w-0 flex-col overflow-hidden rounded-2xl">
       <Link
         href={detailHref}
         className="relative block aspect-[16/10] w-full overflow-hidden bg-surface-warm"
@@ -42,72 +42,103 @@ export async function CarCard({
           height={400}
           decoding="async"
           loading={priority ? "eager" : "lazy"}
-          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+          className="car-image-zoom h-full w-full object-cover"
         />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-ink/55 via-ink/15 to-transparent" />
-        <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
-          <span className="inline-flex max-w-[78%] items-center gap-1.5 rounded-lg bg-surface/94 px-2.5 py-1 text-[11px] font-semibold text-ink shadow-xs backdrop-blur-sm">
-            <UserCheck className="h-3.5 w-3.5 shrink-0 text-secondary" aria-hidden="true" />
-            <span className="truncate">
-              {car.driver ? car.driver.name : t("driverIncluded")}
-            </span>
-          </span>
-          <span className="rounded-md bg-ink/75 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white backdrop-blur-xs">
-            AC
-          </span>
-        </div>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-charcoal/65 to-transparent" />
+        <span className="absolute left-3 top-3 rounded-lg bg-surface/95 px-2.5 py-1 text-[11px] font-semibold text-secondary shadow-xs backdrop-blur-xs">
+          {t("availableNow")}
+        </span>
+        <span className="absolute right-3 top-3 rounded-lg bg-charcoal/80 px-2 py-1 font-mono text-[10px] font-semibold text-white backdrop-blur-xs">
+          {car.plate.replace(/^DHAKA METRO-/i, "DM-")}
+        </span>
       </Link>
 
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
-            {getLocalized(car.typeLabel, locale)}
-          </p>
-          <span className="font-mono text-[10px] font-medium text-ink-subtle">
-            {car.plate.replace(/^DHAKA METRO-/i, "DM-")}
-          </span>
+      <div className="flex flex-1 flex-col justify-between gap-5 p-5">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2 text-xs text-ink-subtle">
+            <span>{getLocalized(car.typeLabel, locale)}</span>
+            <span className="font-mono tabular-nums">
+              {car.plate.replace(/^DHAKA METRO-/i, "DM-")}
+            </span>
+          </div>
+
+          <div>
+            <h3 className="font-display text-lg font-bold leading-snug text-ink">
+              <Link
+                href={detailHref}
+                className="transition-colors duration-150 hover:text-primary-text"
+              >
+                {getLocalized(car.name, locale)}
+              </Link>
+            </h3>
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-muted">
+              <UserCheck
+                className="h-3.5 w-3.5 shrink-0 text-secondary"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <span className="truncate">
+                {car.driver ? `Driver: ${car.driver.name}` : t("driverIncluded")}
+              </span>
+            </p>
+          </div>
+
+          <dl className="grid grid-cols-3 gap-2 border-y border-border-warm py-3 text-xs text-ink-muted">
+            <div className="flex items-center gap-1.5">
+              <Users
+                className="h-4 w-4 shrink-0 text-ink-subtle"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <dd className="truncate tabular-nums">
+                {t("seats", { count: toLocaleDigits(car.seats, locale) })}
+              </dd>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Cog
+                className="h-4 w-4 shrink-0 text-ink-subtle"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <dd className="truncate">
+                {getLocalized(car.transmission, locale)}
+              </dd>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Fuel
+                className="h-4 w-4 shrink-0 text-ink-subtle"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <dd className="truncate">
+                {getLocalized(car.fuelType, locale)}
+              </dd>
+            </div>
+          </dl>
         </div>
 
-        <Link
-          href={detailHref}
-          className="mt-1 block text-[17px] font-bold tracking-tight text-ink transition-colors group-hover:text-primary"
-        >
-          {getLocalized(car.name, locale)}
-        </Link>
-
-        {/* Clean editorial inline spec strip */}
-        <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-ink-muted">
-          <span>{t("seats", { count: toLocaleDigits(car.seats, locale) })}</span>
-          <span className="text-border-strong">·</span>
-          <span>{toLocaleDigits(car.luggage, locale)} bags</span>
-          <span className="text-border-strong">·</span>
-          <span>{getLocalized(car.transmission, locale)}</span>
-          <span className="text-border-strong">·</span>
-          <span>{getLocalized(car.fuelType, locale)}</span>
-        </p>
-
-        <div className="mt-auto flex items-end justify-between gap-3 border-t border-border-warm pt-4">
+        <div className="flex items-end justify-between gap-3">
           <div>
             {pricePaisa && distanceKm ? (
               <>
-                <p className="text-xl font-bold tabular-nums tracking-tight text-ink">
+                <p className="font-display text-2xl font-bold tabular-nums leading-none text-ink">
                   {formatPaisa(pricePaisa, locale)}
                 </p>
-                <p className="mt-0.5 text-[11px] font-medium text-ink-muted">
-                  ৳{toLocaleDigits(perKmTaka, locale)}/km ×{" "}
-                  {toLocaleDigits(distanceKm, locale)} km · Excl. tolls
+                <p className="mt-1 text-xs tabular-nums text-ink-muted">
+                  Body ৳{toLocaleDigits(bodyRentTaka.toLocaleString("en-IN"), locale)} +{" "}
+                  {toLocaleDigits(distanceKm, locale)} km (excl. tolls)
                 </p>
               </>
             ) : (
               <>
-                <p className="text-xl font-bold tabular-nums tracking-tight text-ink">
-                  ৳{toLocaleDigits(perKmTaka, locale)}
-                  <span className="text-xs font-semibold text-ink-muted">
-                    /km
+                <p className="font-display text-2xl font-bold tabular-nums leading-none text-ink">
+                  ৳{toLocaleDigits(bodyRentTaka.toLocaleString("en-IN"), locale)}
+                  <span className="ml-1 font-sans text-xs font-normal text-ink-subtle">
+                    /day
                   </span>
                 </p>
-                <p className="mt-0.5 text-[11px] font-medium text-ink-muted">
-                  Min ৳{toLocaleDigits(minFareTaka.toLocaleString("en-IN"), locale)} · Excl. tolls
+                <p className="mt-1 text-xs tabular-nums text-ink-muted">
+                  Body rent + ৳{toLocaleDigits(perKmTaka, locale)}/km
                 </p>
               </>
             )}
@@ -115,24 +146,23 @@ export async function CarCard({
 
           <Link
             href={detailHref}
-            className="inline-flex h-9 items-center gap-1 rounded-xl border border-border-warm bg-canvas px-3.5 text-xs font-semibold text-ink transition-all duration-150 group-hover:border-ink group-hover:bg-ink group-hover:text-white"
+            className={cn(
+              "inline-flex h-9 shrink-0 items-center rounded-xl px-3.5 text-xs font-semibold transition-all duration-150",
+              pricePaisa
+                ? "bg-primary text-primary-ink hover:bg-primary-hover"
+                : "bg-charcoal text-charcoal-ink group-hover:bg-primary group-hover:text-primary-ink"
+            )}
           >
-            <span>
-              {pricePaisa
-                ? locale === "bn"
-                  ? "বুক করুন"
-                  : "Select"
-                : locale === "bn"
-                ? "বিস্তারিত"
-                : "Details"}
-            </span>
-            <ArrowUpRight
-              className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              aria-hidden="true"
-            />
+            {pricePaisa
+              ? locale === "bn"
+                ? "বুক করুন"
+                : "Select"
+              : locale === "bn"
+              ? "বিস্তারিত"
+              : "Details"}
           </Link>
         </div>
       </div>
-    </Card>
+    </article>
   );
 }

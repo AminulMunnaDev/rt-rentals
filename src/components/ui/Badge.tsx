@@ -13,11 +13,11 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold tracking-wide",
-        tone === "primary" && "bg-primary-soft text-primary",
+        "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium",
+        tone === "primary" && "bg-primary-soft text-primary-text",
         tone === "secondary" && "bg-secondary-soft text-secondary",
-        tone === "accent" && "bg-accent text-ink",
-        tone === "neutral" && "bg-surface-warm text-ink-muted border border-border-warm",
+        tone === "accent" && "bg-accent-soft text-accent",
+        tone === "neutral" && "bg-surface-warm text-ink-muted",
         className
       )}
       {...props}

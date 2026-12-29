@@ -16,19 +16,18 @@ import { getPublicCatalog } from "@/server/services/catalog";
 import { getTomorrowDateIso } from "@/lib/dates";
 import { toLocaleDigits } from "@/lib/format";
 import { CarCard } from "@/components/cars/CarCard";
-import { StaggerGrid } from "@/components/motion/MotionPrimitives";
-import { Card } from "@/components/ui/Card";
 import { buttonClasses } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
 
 export const dynamic = "force-dynamic";
 
 const CAR_TYPES: { id: CarType | "all"; en: string; bn: string }[] = [
-  { id: "all", en: "All Cars", bn: "সব গাড়ি" },
+  { id: "all", en: "All vehicles", bn: "সব গাড়ি" },
   { id: "sedan", en: "Sedan", bn: "সেডান" },
   { id: "crossover", en: "Crossover", bn: "ক্রসওভার" },
   { id: "mpv", en: "7-Seat MPV", bn: "৭ সিট এমপিভি" },
-  { id: "suv", en: "SUV", bn: "এসইউভি" },
+  { id: "suv", en: "VIP SUV", bn: "এসইউভি" },
 ];
 
 export default async function CarsPage({
@@ -46,6 +45,7 @@ export default async function CarsPage({
     km?: string;
     mins?: string;
     date?: string;
+    returnDate?: string;
     time?: string;
     type?: string;
   }>;
@@ -135,28 +135,23 @@ export default async function CarsPage({
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-5 py-10 sm:px-8 sm:py-12">
-      {/* Clean Dedicated Fleet Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1.5">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
-            {appLocale === "bn"
-              ? "ড্রাইভারসহ ফ্লিট • প্রতি কিমি ভাড়া"
-              : "Chauffeur-Driven Fleet"}
-          </p>
-          <h1 className="text-2xl font-bold tracking-[-0.02em] text-ink sm:text-3xl">
+    <div className="mx-auto max-w-7xl space-y-8 px-6 py-10 lg:px-8 lg:py-12">
+      {/* Fleet Header (no eyebrow) */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-2">
+          <h1 className="text-3xl font-bold tracking-[-0.025em] text-ink sm:text-4xl">
             {hasCustomRoute
               ? appLocale === "bn"
                 ? "আপনার রুটের জন্য উপলব্ধ গাড়ি"
-                : "Available Cars for Your Route"
+                : "Available cars for your route"
               : appLocale === "bn"
               ? "আমাদের সব গাড়ি দেখুন"
-              : "Explore Our Vehicles"}
+              : "Explore our chauffeur fleet"}
           </h1>
-          <p className="text-sm text-ink-muted">
+          <p className="max-w-2xl text-sm leading-relaxed text-ink-muted sm:text-base">
             {appLocale === "bn"
-              ? "প্রতিটি গাড়ির সাথে নিজস্ব যাচাইকৃত ড্রাইভার অন্তর্ভুক্ত। হাইওয়ে টোল আলাদা।"
-              : "Every vehicle is paired with its own verified driver. Compare per-km rates, seating, and specs — tolls excluded."}
+              ? "প্রতিটি গাড়ির নিজস্ব যাচাইকৃত ড্রাইভার এবং আলাদা দৈনিক বডি ভাড়া রয়েছে।"
+              : "Every vehicle includes its own verified driver. Compare daily body rent, per-km rates, and cabin specs."}
           </p>
         </div>
 
@@ -165,50 +160,54 @@ export default async function CarsPage({
             href={`/?${buildRouteQuery()}#route-planner`}
             className={buttonClasses({ variant: "outline", size: "sm" })}
           >
-            <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
+            <MapPin className="h-4 w-4 text-primary-text" strokeWidth={1.5} aria-hidden="true" />
             <span>
-              {appLocale === "bn" ? "ম্যাপে রুট পরিবর্তন" : "Edit Route on Map"}
+              {appLocale === "bn" ? "ম্যাপে রুট পরিবর্তন" : "Edit route on map"}
             </span>
           </Link>
         )}
       </div>
 
-      {/* Compact Selected Route Strip (only when arriving with a route from the Home Map) */}
+      {/* Selected Route Summary Well */}
       {hasCustomRoute && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-warm bg-surface px-5 py-4 shadow-2xs">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-            <span className="inline-flex items-center gap-2 font-bold text-ink">
-              <Navigation className="h-4 w-4 text-primary" aria-hidden="true" />
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-surface-warm px-5 py-4 text-sm">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="inline-flex items-center gap-2 font-semibold text-ink">
+              <Navigation
+                className="h-4 w-4 text-primary-text"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
               <span>
-                {departure.name} → {destination.name}
+                {departure.name} to {destination.name}
               </span>
             </span>
-            <span className="rounded-full bg-surface-warm px-3 py-0.5 text-xs font-bold tabular-nums text-ink">
+            <span className="rounded-md bg-surface px-2.5 py-0.5 text-xs font-semibold tabular-nums text-ink">
               {toLocaleDigits(distanceKm, appLocale)} km
             </span>
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
-              <Calendar className="h-3.5 w-3.5 text-ink-subtle" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-ink-muted">
+              <Calendar className="h-3.5 w-3.5 text-ink-subtle" strokeWidth={1.5} aria-hidden="true" />
               <span>
-                {date} • {time}
+                {date}, {time}
               </span>
             </span>
-            <span className="text-xs font-medium text-ink-muted">
-              {appLocale === "bn" ? "টোল ব্যতীত" : "Excl. tolls"}
+            <span className="text-xs text-ink-subtle">
+              {appLocale === "bn" ? "হাইওয়ে টোল ব্যতীত" : "Tolls excluded"}
             </span>
           </div>
 
           <Link
             href="/cars"
-            className="text-xs font-semibold text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+            className="text-xs font-medium text-ink-muted transition-colors duration-150 hover:text-ink"
           >
-            {appLocale === "bn" ? "সব গাড়ি (রুট ছাড়া)" : "Clear route"}
+            {appLocale === "bn" ? "রুট মুছুন" : "Clear route"}
           </Link>
         </div>
       )}
 
-      {/* Vehicle Class Filter Pills */}
-      <div className="flex flex-col gap-4 border-b border-border-warm pb-5 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm font-semibold text-ink-muted">
+      {/* Filter Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-warm pb-5">
+        <p className="text-sm font-medium text-ink-muted">
           {hasCustomRoute
             ? t("resultsCount", {
                 count: toLocaleDigits(filteredCars.length, appLocale),
@@ -218,7 +217,7 @@ export default async function CarsPage({
             : `${filteredCars.length} vehicles available`}
         </p>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {CAR_TYPES.map((item) => {
             const active = selectedType === item.id;
             return (
@@ -226,9 +225,9 @@ export default async function CarsPage({
                 key={item.id}
                 href={buildFilterHref(item.id)}
                 className={cn(
-                  "inline-flex h-10 items-center rounded-full px-4 text-xs font-semibold transition-colors",
+                  "inline-flex h-9 items-center rounded-lg px-4 text-sm font-medium transition-colors duration-150",
                   active
-                    ? "bg-ink text-white"
+                    ? "bg-charcoal text-charcoal-ink"
                     : "border border-border-warm bg-surface text-ink-muted hover:border-border-strong hover:text-ink"
                 )}
               >
@@ -239,29 +238,31 @@ export default async function CarsPage({
         </div>
       </div>
 
-      {/* Dedicated Cars Grid */}
+      {/* Cars Grid */}
       {filteredCars.length === 0 ? (
-        <Card className="flex flex-col items-center justify-center px-6 py-16 text-center">
-          <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft text-primary">
-            <CarFront className="h-6 w-6" aria-hidden="true" />
-          </span>
-          <h2 className="text-lg font-bold text-ink">{t("noResultsTitle")}</h2>
-          <p className="mt-1.5 max-w-md text-sm text-ink-muted">
-            {t("noResultsDesc")}
+        <Card className="p-12 text-center">
+          <CarFront
+            className="mx-auto h-8 w-8 text-ink-subtle"
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
+          <p className="mt-4 text-base font-semibold text-ink">
+            {t("noResultsTitle")}
           </p>
+          <p className="mt-1 text-sm text-ink-muted">{t("noResultsDesc")}</p>
           <Link
             href={buildFilterHref("all")}
             className={buttonClasses({
               variant: "primary",
-              size: "sm",
-              className: "mt-5",
+              size: "md",
+              className: "mt-6",
             })}
           >
             {t("resetFilters")}
           </Link>
         </Card>
       ) : (
-        <StaggerGrid className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {filteredCars.map((car, idx) => (
             <CarCard
               key={car.id}
@@ -277,7 +278,7 @@ export default async function CarsPage({
               }
             />
           ))}
-        </StaggerGrid>
+        </div>
       )}
     </div>
   );

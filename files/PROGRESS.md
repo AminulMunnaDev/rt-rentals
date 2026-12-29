@@ -1,8 +1,20 @@
 # RT Rentals — Build Progress Log
 
-Last updated: December 23, 2026
+Last updated: December 30, 2026
 
-## Latest Product Update (Chauffeur-Only + Interactive Map + Per-KM Pricing + Minimal Redesign)
+## Latest Product Update (60-30-10 Signature UI Redesign + Interactive Showcase + GSAP/Lenis)
+- **60–30–10 Signature Color System (`src/app/globals.css`):**
+  - **60% Unique Warm White:** Warm Alabaster Ivory canvas (`#F6F3ED`), Porcelain Pearl cards (`#FDFCFA`), and Sand Mist wells (`#EFECE4`).
+  - **30% Warm Architectural Charcoal:** Carbon Graphite (`#171614` / `#22201D`) for the full-bleed Hero banner, Dark 4-Mode Simulator band, Atomic Lock bento card, Footer masthead, and primary typography.
+  - **10% Unique Burnt Vermilion Orange:** Bespoke automotive Burnt Vermilion (`#D94E1F` / `#BE4116` hover) strictly for primary CTAs, active map route/Pin B, simulator accents, and highlights, harmonized with Deep Pine Teal (`#146C5E`) for availability & Pin A.
+- **Executive Typography & Modern Scroll-Morphing Navbar:**
+  - Paired **`Syne`** (display/brand), **`DM Sans`** (UI & tabular BDT pricing), **`JetBrains Mono`** (plates/timers), and **`Hind Siliguri`** (Bangla).
+  - Rebuilt `ModernNavbar` with generous spacing, single-line non-wrapping links, compact avatar account menu, scroll-morphing frosted porcelain glass bar, and a GSAP-animated responsive mobile/tablet drawer.
+- **Interactive Flagship Homepage & GSAP + Lenis Motion:**
+  - Full-bleed dark editorial automotive hero (`public/images/hero-chauffeur.webp`, 64 KB) with overlapping Bangladesh Route Booking Hub and `createPortal` Full-Screen OpenStreetMap picker (Bangladesh-locked, scroll zoom, `+`/`−`, Fit Route).
+  - Interactive Featured Fleet Showroom (category tabs, Daily Body Rent vs 100 km Drop-Off live toggle, sort, GPU hover zoom), interactive **4-Mode Rental Simulator** (distance slider + days stepper + live RT RENTAL vs Guest cost split), dynamic **Scenario Rate Table**, and interactive **Bento Highlights Grid** (live 1-to-1 driver switcher, 15-min lock timer preview, Standard vs Body Rent Only flip, pickup hub ETAs).
+  - Synchronized **GSAP + ScrollTrigger** with **Lenis** smooth scrolling (`gsap.ticker`, smooth `#anchor` scrolling, automatic pause when modals/drawers open, `prefers-reduced-motion` support).
+- **4 Rental Modes + Per-Car Daily Body Rent (`cars.body_rent_paisa`, `bookings.trip_type`, `bookings.trip_days`):** Every car has its own daily body rent (Sedan `৳2,500/day`, Crossover `৳3,000/day`, 7-Seat MPV `৳3,500/day`, SUV `৳5,500/day`, all editable in `/admin`). On `/cars/[id]`, guests choose between **Drop-Off (One-Way)** (`1× distance + 1d body rent`), **Round Trip** (`2× distance + body rent/day`), **Round Trip + Car Stays** (`2× distance + multi-day body rent`), or **Body Rent Only (All Guest Side)** where fuel, driver cost, and tolls are covered by the guest and RT Rentals charges strictly the car's body rent (`days × bodyRent`).
 - **Human-Crafted UI & Load Performance Optimization:** Replaced eager root GSAP/ScrollTrigger/Lenis bundle with zero-JS CSS entrance, tiny `IntersectionObserver` scroll reveals, idle-loaded desktop Lenis, route `loading.tsx` skeletons, and `Plus Jakarta Sans` + `Hind Siliguri` typography. Redesigned Home with an asymmetric editorial header, instant zero-reload `HomeFleetShowcase` category filter, and Bangladesh-locked Leaflet map (`maxBounds`, `minZoom: 7`, clamped pins, bounded search).
 - **1-to-1 Car & Dedicated Driver Assignment (`cars.driver_id`):** Every driver owns one dedicated car (`cars_driver_id_unique`). Admin assigns the driver (create new inline or pick unassigned) directly during car entry in `/admin` — no post-booking driver assignment step. Customers see the assigned driver's name, licence number, and phone on car cards, car details, checkout, and bookings, and booking automatically locks both `car_slots` and `driver_slots` in one PostgreSQL transaction.
 - **Stripe Card Payments (Sandbox Ready — `stripe`, `src/server/services/stripe-payment.ts`):** Added real Stripe Hosted Checkout (`POST /api/payments/stripe/checkout` in BDT minor units), signature-verified webhook (`POST /api/payments/stripe/webhook` for `checkout.session.completed`, `checkout.session.expired`, `charge.refunded`), server-side return verification on `/payment-result?session_id=...`, idempotent slot re-lock/auto-refund handling, and automatic Stripe API refunds when Admin approves a Stripe refund.
@@ -61,10 +73,10 @@ Last updated: December 23, 2026
 - **Operations Tabs:** Bookings & Refunds (driver assignment with `driver_slots` unique lock, trip handover/completion, Admin refund approval), Fleet Cars CRUD (with real image uploads via `/api/admin/upload` and per-km `৳/km` + minimum fare editing), Drivers CRUD, and Admin Team/Staff role management (`/api/admin/staff`).
 
 ### 6. Verification Status
-- Unit tests (`npm test`): **15/15 passing** (`format`, `pricing`, `auth/session`, `redis`, `slots`, `analytics`).
+- Unit tests (`npm test`): **17/17 passing** (`format`, `pricing`, `auth/session`, `redis`, `slots`, `analytics`).
 - Typecheck (`npm run typecheck`) & ESLint (`npm run lint`): **0 errors / 0 warnings**.
-- Production build (`npm run build`): verified clean (37 routes).
-- Live smoke test: `/api/health` verified PostgreSQL `connected` + Redis `connected` (1ms), `/api/geo/route` confirmed **`X-Cache: hit`** on repeat requests, and simultaneous `POST /api/bookings` verified **`[201, 409]`** against PostgreSQL 18.
+- Production build (`npm run build`): verified clean (43 routes).
+- Live smoke test: `/api/health` verified PostgreSQL `connected` + Redis `connected`, `/api/geo/route` confirmed **`X-Cache: hit`** on repeat requests, simultaneous `POST /api/bookings` verified **`[201, 409]`** with dedicated driver assignment & body rent calculation, 2-day `body_only` booking verified `৳11,000`, and Stripe Hosted Checkout session (`cs_test_...`) verified end-to-end.
 
 ## Remaining for Production Launch
 1. Plug in real SSLCommerz / bKash / Nagad merchant credentials and live gateway callback verification (Phase 4).

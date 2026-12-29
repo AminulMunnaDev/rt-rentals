@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRight, Calendar, Eye, XCircle } from "lucide-react";
+import { Calendar, Eye, XCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link } from "@/i18n/navigation";
@@ -66,8 +66,8 @@ export function CustomerBookingsClient({
 
   if (bookings.length === 0) {
     return (
-      <Card className="p-8 text-center">
-        <p className="text-base font-bold text-ink">{t("emptyTitle")}</p>
+      <Card className="p-10 text-center">
+        <p className="text-base font-semibold text-ink">{t("emptyTitle")}</p>
         <p className="mt-1 text-sm text-ink-muted">{t("emptyDesc")}</p>
         <Link
           href="/cars"
@@ -77,8 +77,7 @@ export function CustomerBookingsClient({
             className: "mt-5",
           })}
         >
-          <span>{t("browseCars")}</span>
-          <ArrowRight className="h-4 w-4" />
+          {t("browseCars")}
         </Link>
       </Card>
     );
@@ -100,7 +99,7 @@ export function CustomerBookingsClient({
           <Card
             key={b.id}
             interactive
-            className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+            className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-start gap-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -109,44 +108,31 @@ export function CustomerBookingsClient({
                 alt={getLocalized(b.carName, locale)}
                 width={112}
                 height={80}
-                className="h-20 w-28 shrink-0 rounded-2xl bg-surface-warm object-cover"
+                className="h-20 w-28 shrink-0 rounded-xl bg-surface-warm object-cover"
               />
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-ink-muted">
+                  <span className="font-mono text-xs text-ink-muted">
                     {b.code}
                   </span>
                   <Badge tone={tone}>
                     {b.status.replace("_", " ").toUpperCase()}
                   </Badge>
-                  {b.mode === "self_drive" && (
-                    <Badge
-                      tone={
-                        b.docStatus === "approved"
-                          ? "secondary"
-                          : b.docStatus === "rejected"
-                          ? "primary"
-                          : "accent"
-                      }
-                    >
-                      DOCS: {b.docStatus.toUpperCase()}
-                    </Badge>
-                  )}
                 </div>
-                <h3 className="mt-1 text-base font-bold text-ink">
+                <h3 className="mt-1.5 text-base font-semibold text-ink">
                   {getLocalized(b.carName, locale)}
                 </h3>
-                <p className="text-xs font-medium text-ink-muted">
+                <p className="text-xs text-ink-muted">
                   {getLocalized(b.routeName, locale)}
                 </p>
-                <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-ink">
-                  <Calendar className="h-3.5 w-3.5 text-primary" />
+                <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-ink">
+                  <Calendar className="h-3.5 w-3.5 text-ink-subtle" strokeWidth={1.5} />
                   <span>{formatDhakaDateTime(b.startAt, locale)} (BST)</span>
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-col items-start gap-2 sm:items-end">
+            <div className="flex flex-col items-start gap-2.5 sm:items-end">
               <span className="text-xl font-bold tabular-nums text-ink">
                 {formatPaisa(b.pricePaisa, locale)}
               </span>
@@ -155,7 +141,7 @@ export function CustomerBookingsClient({
                   href={`/bookings/${b.id}`}
                   className={buttonClasses({ variant: "outline", size: "sm" })}
                 >
-                  <Eye className="h-4 w-4" />
+                  <Eye className="h-4 w-4" strokeWidth={1.5} />
                   <span>{t("viewDetails")}</span>
                 </Link>
                 {b.status === "pending_payment" && (
@@ -172,9 +158,9 @@ export function CustomerBookingsClient({
                     size="sm"
                     disabled={busyId === b.id}
                     onClick={() => handleCancel(b.id)}
-                    className="text-primary hover:bg-primary-soft"
+                    className="text-primary-text hover:bg-primary-soft"
                   >
-                    <XCircle className="h-4 w-4" />
+                    <XCircle className="h-4 w-4" strokeWidth={1.5} />
                     <span>
                       {b.status === "confirmed"
                         ? t("requestCancel")

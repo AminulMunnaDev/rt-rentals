@@ -1,10 +1,12 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import {
   ArrowUpDown,
   Calendar,
+  CarFront,
   Check,
   Clock,
   Info,
@@ -24,8 +26,6 @@ import {
   type GeoPoint,
 } from "@/lib/bangladesh-places";
 import { LocationInput } from "./LocationInput";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
 
 const RouteLeafletMap = dynamic(
@@ -34,8 +34,8 @@ const RouteLeafletMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="shimmer-skeleton flex h-full w-full items-center justify-center rounded-2xl text-xs font-semibold text-ink-muted">
-        Loading map...
+      <div className="shimmer-skeleton flex h-full w-full items-center justify-center rounded-xl text-xs font-medium text-ink-muted">
+        Loading Bangladesh route map
       </div>
     ),
   }
@@ -43,25 +43,33 @@ const RouteLeafletMap = dynamic(
 
 const QUICK_ROUTES: { label: string; fromName: string; toName: string }[] = [
   {
-    label: "Dhaka → Pakundia",
+    label: "Dhaka to Pakundia",
     fromName: "Dhaka City",
     toName: "Pakundia, Kishoreganj",
   },
   {
-    label: "Dhaka → Chattogram",
+    label: "Dhaka to Chattogram",
     fromName: "Dhaka City",
     toName: "Chattogram",
   },
   {
-    label: "Dhaka → Sylhet",
+    label: "Dhaka to Sylhet",
     fromName: "Dhaka City",
     toName: "Sylhet",
   },
   {
-    label: "Airport → Dhaka",
+    label: "Airport to Dhaka",
     fromName: "Hazrat Shahjalal Airport, Dhaka",
     toName: "Gulshan / Banani, Dhaka",
   },
+];
+
+const VEHICLE_CATEGORIES = [
+  { value: "all", label: "All vehicles" },
+  { value: "sedan", label: "Sedan" },
+  { value: "crossover", label: "Crossover" },
+  { value: "mpv", label: "7-Seat MPV" },
+  { value: "suv", label: "VIP SUV" },
 ];
 
 export interface PreselectedCar {
@@ -89,7 +97,7 @@ export function RouteMapPlanner({
   initialDurationMinutes,
   initialDate,
   initialTime,
-  selectedCarType,
+  selectedCarType = "all",
   initialSelectedCar = null,
 }: RouteMapPlannerProps) {
   const router = useRouter();
@@ -99,8 +107,10 @@ export function RouteMapPlanner({
   const [departure, setDeparture] = React.useState<GeoPoint>(initialDeparture);
   const [destination, setDestination] =
     React.useState<GeoPoint>(initialDestination);
-  const [date, setDate] = React.useState(initialDate);
-  const [time, setTime] = React.useState(initialTime);
+  const [pickupDate, setPickupDate] = React.useState(initialDate);
+  const [returnDate, setReturnDate] = React.useState(initialDate);
+  const [pickupTime, setPickupTime] = React.useState(initialTime);
+  const [carCategory, setCarCategory] = React.useState(selectedCarType);
   const [pinMode, setPinMode] = React.useState<"departure" | "destination">(
     "destination"
   );
@@ -117,22 +127,22 @@ export function RouteMapPlanner({
   ]);
   const [routing, setRouting] = React.useState(false);
 
-  // Lock page scroll & support Escape key when full-screen map is open
   React.useEffect(() => {
     if (!fullscreen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    window.__rtLenis?.stop();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setFullscreen(false);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = prevOverflow;
+      window.__rtLenis?.start();
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [fullscreen]);
 
-  // Fetch live OSRM road route & distance whenever departure or destination changes
   React.useEffect(() => {
     let active = true;
     async function computeRoute() {
@@ -189,7 +199,7 @@ export function RouteMapPlanner({
   const handleMapPick = React.useCallback(
     async (mode: "departure" | "destination", lat: number, lng: number) => {
       const tempPoint: GeoPoint = {
-        name: "Fetching place name...",
+        name: "Locating place",
         lat,
         lng,
       };
@@ -204,7 +214,7 @@ export function RouteMapPlanner({
         const resolved: GeoPoint = { name: data.name, lat, lng };
         if (mode === "departure") {
           setDeparture(resolved);
-          toast.success(`Departure pinned: ${resolved.name}`);
+          toast.success(`Pickup pinned: ${resolved.name}`);
         } else {
           setDestination(resolved);
           toast.success(`Destination pinned: ${resolved.name}`);
@@ -238,6 +248,13 @@ export function RouteMapPlanner({
     }
   }
 
+  function handlePickupDateChange(nextDate: string) {
+    setPickupDate(nextDate);
+    if (returnDate < nextDate) {
+      setReturnDate(nextDate);
+    }
+  }
+
   function navigateToCars() {
     const sp = new URLSearchParams({
       from: departure.name,
@@ -248,11 +265,10 @@ export function RouteMapPlanner({
       toLng: destination.lng.toFixed(5),
       km: String(distanceKm),
       mins: String(durationMinutes),
-      date,
-      time,
-      ...(selectedCarType && selectedCarType !== "all"
-        ? { type: selectedCarType }
-        : {}),
+      date: pickupDate,
+      returnDate,
+      time: pickupTime,
+      ...(carCategory && carCategory !== "all" ? { type: carCategory } : {}),
     });
     setFullscreen(false);
     if (selectedCar) {
@@ -260,6 +276,11 @@ export function RouteMapPlanner({
     } else {
       router.push(`/cars?${sp.toString()}`);
     }
+  }
+
+  function handleApplyRoute(e: React.FormEvent) {
+    e.preventDefault();
+    navigateToCars();
   }
 
   const estimatedSelectedCarTaka = selectedCar
@@ -272,45 +293,46 @@ export function RouteMapPlanner({
       )
     : null;
 
-  function handleApplyRoute(e: React.FormEvent) {
-    e.preventDefault();
-    navigateToCars();
-  }
-
   const hours = Math.floor(durationMinutes / 60);
   const mins = durationMinutes % 60;
   const durationLabel = hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
 
   return (
     <>
-      <Card id="route-planner" className="overflow-visible p-5 sm:p-6 lg:p-7">
-        {/* Selected Car Context Banner (when user picked a car first from /cars) */}
+      <div
+        id="route-planner"
+        className="exec-panel-elevated rounded-2xl p-5 sm:p-6 lg:p-7"
+      >
+        {/* Selected Car Context Bar */}
         {selectedCar && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-secondary/25 bg-secondary-soft/70 px-4 py-2.5 text-xs">
-            <span className="font-semibold text-ink">
-              Booking for:{" "}
-              <strong className="text-secondary">{selectedCar.name}</strong> (৳
-              {Math.round(selectedCar.perKmPaisa / 100)}/km)
-              {estimatedSelectedCarTaka !== null && (
-                <span className="ml-2 font-bold text-ink">
-                  • Est. ৳{estimatedSelectedCarTaka.toLocaleString("en-IN")}
-                </span>
-              )}
-            </span>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary-soft px-4 py-3 text-sm">
+            <p className="font-medium text-ink">
+              Booking for{" "}
+              <span className="font-semibold text-primary-text">
+                {selectedCar.name}
+              </span>{" "}
+              <span className="tabular-nums text-ink-muted">
+                (৳{Math.round(selectedCar.perKmPaisa / 100)}/km
+                {estimatedSelectedCarTaka !== null
+                  ? `, est. ৳${estimatedSelectedCarTaka.toLocaleString("en-IN")}`
+                  : ""}
+                )
+              </span>
+            </p>
             <button
               type="button"
               onClick={() => setSelectedCar(null)}
-              className="font-semibold text-ink-muted hover:text-ink cursor-pointer"
+              className="cursor-pointer text-xs font-medium text-ink-muted underline-offset-4 hover:text-ink hover:underline"
             >
-              Show all cars instead
+              Show all vehicles
             </button>
           </div>
         )}
 
-        {/* Quick Popular Route Chips */}
-        <div className="mb-5 flex flex-wrap items-center gap-2 border-b border-border-warm pb-4">
-          <span className="text-xs font-semibold text-ink-subtle">
-            Quick routes:
+        {/* Popular Route Presets */}
+        <div className="mb-6 flex flex-wrap items-center gap-2 border-b border-border-warm pb-4">
+          <span className="mr-1 text-xs font-medium text-ink-subtle">
+            Popular routes
           </span>
           {QUICK_ROUTES.map((qr) => {
             const active =
@@ -322,10 +344,10 @@ export function RouteMapPlanner({
                 type="button"
                 onClick={() => applyQuickRoute(qr.fromName, qr.toName)}
                 className={cn(
-                  "rounded-full border px-3 py-1 text-xs font-semibold transition-colors cursor-pointer",
+                  "h-8 cursor-pointer rounded-lg px-3 text-xs font-medium transition-colors duration-150",
                   active
-                    ? "border-primary bg-primary-soft text-primary"
-                    : "border-border-warm bg-canvas text-ink-muted hover:border-border-strong hover:text-ink"
+                    ? "bg-charcoal text-charcoal-ink"
+                    : "bg-surface-warm text-ink-muted hover:bg-surface-tint hover:text-ink"
                 )}
               >
                 {qr.label}
@@ -334,164 +356,204 @@ export function RouteMapPlanner({
           })}
         </div>
 
+        {/* Main Booking Form + Interactive Bangladesh Route Map */}
         <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
-          {/* Left: Clean Departure / Destination Controls */}
           <form
             onSubmit={handleApplyRoute}
-            className="relative z-20 flex flex-col justify-between space-y-5 lg:col-span-5"
+            className="relative z-20 flex flex-col justify-between gap-5 lg:col-span-5"
           >
             <div className="space-y-4">
               <LocationInput
-                label="Departure (Pickup)"
+                label="Pickup location"
                 markerLetter="A"
                 markerColor="secondary"
                 value={departure}
                 onSelect={handleSelectDeparture}
                 isPinActive={pinMode === "departure"}
                 onActivatePin={() => setPinMode("departure")}
-                placeholder="e.g. Dhaka City"
+                placeholder="Dhaka City, Airport, Banani"
               />
 
               <div className="flex justify-end">
                 <button
                   type="button"
                   onClick={handleSwap}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border-warm bg-canvas px-3 py-1 text-xs font-semibold text-ink-muted transition-colors hover:border-ink/25 hover:text-ink cursor-pointer"
+                  className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md bg-surface-warm px-2.5 text-xs font-medium text-ink-muted transition-colors duration-150 hover:bg-surface-tint hover:text-ink"
                 >
-                  <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ArrowUpDown className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                   <span>Swap</span>
                 </button>
               </div>
 
               <LocationInput
-                label="Destination (Drop-off)"
+                label="Destination"
                 markerLetter="B"
                 markerColor="primary"
                 value={destination}
                 onSelect={handleSelectDestination}
                 isPinActive={pinMode === "destination"}
                 onActivatePin={() => setPinMode("destination")}
-                placeholder="e.g. Pakundia, Kishoreganj"
+                placeholder="Pakundia, Chattogram, Sylhet"
               />
 
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <label className="block">
-                  <span className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
-                    <Calendar className="h-3.5 w-3.5 text-primary" />
-                    Pickup date
+                  <span className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+                    <Calendar className="h-3.5 w-3.5 text-ink-subtle" strokeWidth={1.5} aria-hidden="true" />
+                    <span>Pickup date</span>
                   </span>
                   <input
                     type="date"
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
+                    value={pickupDate}
+                    onChange={(e) => handlePickupDateChange(e.target.value)}
                     required
-                    className="h-11 w-full rounded-2xl border border-border-warm bg-canvas px-3 text-sm font-semibold text-ink focus:border-primary focus:bg-surface focus:outline-none"
+                    className="h-11 w-full rounded-lg border border-border-warm bg-surface px-3 text-sm font-medium text-ink transition-colors duration-150 hover:border-border-strong focus:border-primary focus:outline-none"
                   />
                 </label>
 
                 <label className="block">
-                  <span className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
-                    <Clock className="h-3.5 w-3.5 text-primary" />
-                    Pickup time
+                  <span className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+                    <Calendar className="h-3.5 w-3.5 text-ink-subtle" strokeWidth={1.5} aria-hidden="true" />
+                    <span>Return date</span>
+                  </span>
+                  <input
+                    type="date"
+                    value={returnDate}
+                    min={pickupDate}
+                    onChange={(e) => setReturnDate(e.target.value)}
+                    required
+                    className="h-11 w-full rounded-lg border border-border-warm bg-surface px-3 text-sm font-medium text-ink transition-colors duration-150 hover:border-border-strong focus:border-primary focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+                    <Clock className="h-3.5 w-3.5 text-ink-subtle" strokeWidth={1.5} aria-hidden="true" />
+                    <span>Pickup time</span>
                   </span>
                   <input
                     type="time"
-                    value={time}
-                    onChange={(e) => setTime(e.target.value)}
+                    value={pickupTime}
+                    onChange={(e) => setPickupTime(e.target.value)}
                     required
-                    className="h-11 w-full rounded-2xl border border-border-warm bg-canvas px-3 text-sm font-semibold text-ink focus:border-primary focus:bg-surface focus:outline-none"
+                    className="h-11 w-full rounded-lg border border-border-warm bg-surface px-3 text-sm font-medium text-ink transition-colors duration-150 hover:border-border-strong focus:border-primary focus:outline-none"
                   />
+                </label>
+
+                <label className="block">
+                  <span className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+                    <CarFront className="h-3.5 w-3.5 text-ink-subtle" strokeWidth={1.5} aria-hidden="true" />
+                    <span>Vehicle category</span>
+                  </span>
+                  <select
+                    value={carCategory}
+                    onChange={(e) => setCarCategory(e.target.value)}
+                    className="h-11 w-full cursor-pointer rounded-lg border border-border-warm bg-surface px-3 text-sm font-medium text-ink transition-colors duration-150 hover:border-border-strong focus:border-primary focus:outline-none"
+                  >
+                    {VEHICLE_CATEGORIES.map((cat) => (
+                      <option key={cat.value} value={cat.value}>
+                        {cat.label}
+                      </option>
+                    ))}
+                  </select>
                 </label>
               </div>
             </div>
 
-            {/* Live Distance & Pricing Rule Summary */}
+            {/* Live Distance Well (tinted surface, no nested border) + Primary Orange CTA */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-border-warm bg-surface-warm/70 px-4 py-3.5">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface text-primary shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface-warm px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface text-primary-text">
                     {routing ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} aria-hidden="true" />
                     ) : (
-                      <Navigation className="h-4 w-4" />
+                      <Navigation className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                     )}
                   </span>
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
-                      Road Distance
-                    </p>
-                    <p className="text-base font-bold tabular-nums text-ink">
+                    <p className="text-xs text-ink-subtle">Estimated road distance</p>
+                    <p className="text-sm font-semibold tabular-nums text-ink">
                       {distanceKm} km{" "}
-                      <span className="text-xs font-medium text-ink-muted">
-                        • est. {durationLabel}
+                      <span className="font-normal text-ink-muted">
+                        ({durationLabel})
                       </span>
                     </p>
                   </div>
                 </div>
-                <span className="rounded-full bg-secondary-soft px-2.5 py-1 text-[11px] font-bold text-secondary">
-                  With Driver
+                <span className="rounded-md bg-secondary-soft px-2.5 py-1 text-xs font-medium text-secondary">
+                  Chauffeur included
                 </span>
               </div>
 
-              <p className="flex items-center gap-1.5 px-1 text-xs font-medium text-ink-muted">
-                <Info className="h-3.5 w-3.5 shrink-0 text-primary" />
+              <p className="flex items-center gap-2 text-xs text-ink-muted">
+                <Info className="h-4 w-4 shrink-0 text-ink-subtle" strokeWidth={1.5} aria-hidden="true" />
                 <span>
-                  Per-km pricing by distance. Highway &amp; bridge tolls are excluded.
+                  Daily body rent plus per-km fare. Highway and bridge tolls excluded.
                 </span>
               </p>
 
-              <Button type="submit" size="md" className="w-full">
-                <Search className="h-4 w-4" aria-hidden="true" />
+              <button
+                type="submit"
+                className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-ink transition-colors duration-150 hover:bg-primary-hover active:scale-[0.985]"
+              >
+                <Search className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>
                   {selectedCar
-                    ? `Continue to Book ${selectedCar.name}`
-                    : "See Available Cars & Prices"}
+                    ? `Continue with ${selectedCar.name}`
+                    : "Search available vehicles"}
                 </span>
-              </Button>
+              </button>
             </div>
           </form>
 
-          {/* Right: Live Interactive Leaflet Map */}
-          <div className="relative z-0 isolate flex flex-col lg:col-span-7">
-            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex flex-wrap items-center gap-1.5">
+          {/* Interactive Bangladesh Map */}
+          <div className="relative z-0 isolate flex flex-col gap-3 lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                role="group"
+                aria-label="Map pin selector"
+                className="inline-flex rounded-lg bg-surface-warm p-1"
+              >
                 <button
                   type="button"
                   onClick={() => setPinMode("departure")}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer",
+                    "h-8 cursor-pointer rounded-md px-3 text-xs font-medium transition-colors duration-150",
                     pinMode === "departure"
-                      ? "bg-secondary text-white"
-                      : "bg-surface-warm text-ink-muted hover:text-ink"
+                      ? "bg-surface text-ink"
+                      : "text-ink-muted hover:text-ink"
                   )}
                 >
-                  <span>Pin Departure (A)</span>
+                  Pin pickup (A)
                 </button>
                 <button
                   type="button"
                   onClick={() => setPinMode("destination")}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer",
+                    "h-8 cursor-pointer rounded-md px-3 text-xs font-medium transition-colors duration-150",
                     pinMode === "destination"
-                      ? "bg-primary text-white"
-                      : "bg-surface-warm text-ink-muted hover:text-ink"
+                      ? "bg-primary text-primary-ink"
+                      : "text-ink-muted hover:text-ink"
                   )}
                 >
-                  <span>Pin Destination (B)</span>
+                  Pin destination (B)
                 </button>
               </div>
 
               <button
                 type="button"
                 onClick={() => setFullscreen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border-warm bg-canvas px-3 py-1 text-xs font-semibold text-ink transition-colors hover:border-primary hover:text-primary cursor-pointer"
+                className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border-warm bg-surface px-3.5 text-xs font-medium text-ink transition-colors duration-150 hover:border-border-strong hover:bg-surface-warm"
               >
-                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Full Screen Map</span>
+                <Maximize2 className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.5} aria-hidden="true" />
+                <span>Full screen map</span>
               </button>
             </div>
 
-            <div className="h-[360px] w-full overflow-hidden rounded-2xl border border-border-warm lg:h-[440px]">
+            <div className="h-[360px] w-full overflow-hidden rounded-xl border border-border-warm bg-surface-warm lg:h-[472px]">
               {!fullscreen && (
                 <RouteLeafletMap
                   departure={departure}
@@ -507,103 +569,101 @@ export function RouteMapPlanner({
             </div>
           </div>
         </div>
-      </Card>
+      </div>
 
-      {/* Full-Screen Interactive Map Picker Overlay */}
-      {fullscreen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Full screen route map selector"
-          data-lenis-prevent
-          className="fixed inset-0 z-50 flex flex-col bg-surface"
-        >
-          {/* Full-Screen Top Control Bar */}
-          <div className="relative z-[1100] border-b border-border-warm bg-surface px-4 py-3.5 shadow-xs sm:px-6">
-            <div className="mx-auto flex max-w-7xl flex-col gap-3 lg:flex-row lg:items-end lg:gap-4">
-              <div className="grid flex-1 gap-3 sm:grid-cols-2">
-                <LocationInput
-                  label="Departure (A)"
-                  markerLetter="A"
-                  markerColor="secondary"
-                  value={departure}
-                  onSelect={handleSelectDeparture}
-                  isPinActive={pinMode === "departure"}
-                  onActivatePin={() => setPinMode("departure")}
-                  placeholder="Search or click map..."
-                />
-                <LocationInput
-                  label="Destination (B)"
-                  markerLetter="B"
-                  markerColor="primary"
-                  value={destination}
-                  onSelect={handleSelectDestination}
-                  isPinActive={pinMode === "destination"}
-                  onActivatePin={() => setPinMode("destination")}
-                  placeholder="Search or click map..."
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2.5 lg:justify-end">
-                <div className="flex items-center gap-2 rounded-2xl border border-border-warm bg-canvas px-3.5 py-2 text-xs font-bold text-ink">
-                  {routing ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                  ) : (
-                    <Navigation className="h-3.5 w-3.5 text-primary" />
-                  )}
-                  <span className="tabular-nums">{distanceKm} km</span>
-                  <span className="font-medium text-ink-muted">
-                    • {durationLabel}
-                  </span>
+      {/* Full-Screen Interactive Map Picker Overlay (portaled to body so it covers 100% viewport above navbar & transforms) */}
+      {fullscreen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Full screen route map selector"
+            data-lenis-prevent
+            className="fixed inset-0 z-[9999] flex flex-col bg-surface"
+          >
+            <div className="relative z-[1100] border-b border-border-warm bg-surface px-4 py-3.5 sm:px-6">
+              <div className="mx-auto flex max-w-7xl flex-col gap-3 lg:flex-row lg:items-end lg:gap-4">
+                <div className="grid flex-1 gap-3 sm:grid-cols-2">
+                  <LocationInput
+                    label="Pickup (A)"
+                    markerLetter="A"
+                    markerColor="secondary"
+                    value={departure}
+                    onSelect={handleSelectDeparture}
+                    isPinActive={pinMode === "departure"}
+                    onActivatePin={() => setPinMode("departure")}
+                    placeholder="Search or click map"
+                  />
+                  <LocationInput
+                    label="Destination (B)"
+                    markerLetter="B"
+                    markerColor="primary"
+                    value={destination}
+                    onSelect={handleSelectDestination}
+                    isPinActive={pinMode === "destination"}
+                    onActivatePin={() => setPinMode("destination")}
+                    placeholder="Search or click map"
+                  />
                 </div>
 
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setFullscreen(false)}
-                >
-                  <Check className="h-4 w-4" aria-hidden="true" />
-                  <span>Done</span>
-                </Button>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <span className="inline-flex h-10 items-center gap-2 rounded-lg bg-surface-warm px-3 text-xs font-medium tabular-nums text-ink">
+                    {routing ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-primary-text" strokeWidth={1.5} />
+                    ) : (
+                      <Navigation className="h-3.5 w-3.5 text-primary-text" strokeWidth={1.5} />
+                    )}
+                    <span>
+                      {distanceKm} km ({durationLabel})
+                    </span>
+                  </span>
 
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="primary"
-                  onClick={navigateToCars}
-                >
-                  <Search className="h-4 w-4" aria-hidden="true" />
-                  <span>See Cars</span>
-                </Button>
+                  <button
+                    type="button"
+                    onClick={() => setFullscreen(false)}
+                    className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3.5 text-xs font-medium text-ink transition-colors duration-150 hover:bg-surface-warm"
+                  >
+                    <Check className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    <span>Done</span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => setFullscreen(false)}
-                  aria-label="Close full screen map"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border-warm bg-canvas text-ink transition-colors hover:border-border-strong cursor-pointer"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
+                  <button
+                    type="button"
+                    onClick={navigateToCars}
+                    className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-ink transition-colors duration-150 hover:bg-primary-hover"
+                  >
+                    <Search className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    <span>See vehicles</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setFullscreen(false)}
+                    aria-label="Close full screen map"
+                    className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg bg-surface-warm text-ink transition-colors duration-150 hover:bg-surface-tint"
+                  >
+                    <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Full-Viewport Map Area */}
-          <div className="relative z-0 isolate flex-1 bg-[#f2f0eb] p-2 sm:p-3">
-            <RouteLeafletMap
-              departure={departure}
-              destination={destination}
-              routeCoordinates={routeCoords}
-              pinMode={pinMode}
-              fitVersion={fitVersion}
-              isFullscreen={true}
-              onToggleFullscreen={() => setFullscreen(false)}
-              onMapPick={handleMapPick}
-            />
-          </div>
-        </div>
-      )}
+            <div className="relative z-0 isolate flex-1 bg-canvas p-2 sm:p-3">
+              <RouteLeafletMap
+                departure={departure}
+                destination={destination}
+                routeCoordinates={routeCoords}
+                pinMode={pinMode}
+                fitVersion={fitVersion}
+                isFullscreen={true}
+                onToggleFullscreen={() => setFullscreen(false)}
+                onMapPick={handleMapPick}
+              />
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   );
 }

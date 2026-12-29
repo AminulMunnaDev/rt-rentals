@@ -107,6 +107,7 @@ CREATE TABLE IF NOT EXISTS cars (
   modes text[] NOT NULL,
   per_km_paisa integer NOT NULL DEFAULT 3000,
   min_fare_paisa integer NOT NULL DEFAULT 120000,
+  body_rent_paisa integer NOT NULL DEFAULT 250000,
   driver_id uuid REFERENCES drivers(id) ON DELETE SET NULL,
   accent_badge jsonb,
   active boolean NOT NULL DEFAULT true,
@@ -210,12 +211,15 @@ CREATE INDEX IF NOT EXISTS refunds_payment_idx ON refunds (payment_id);
 
 ALTER TABLE cars ADD COLUMN IF NOT EXISTS per_km_paisa integer NOT NULL DEFAULT 3000;
 ALTER TABLE cars ADD COLUMN IF NOT EXISTS min_fare_paisa integer NOT NULL DEFAULT 120000;
+ALTER TABLE cars ADD COLUMN IF NOT EXISTS body_rent_paisa integer NOT NULL DEFAULT 250000;
 ALTER TABLE cars ADD COLUMN IF NOT EXISTS driver_id uuid REFERENCES drivers(id) ON DELETE SET NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS cars_driver_id_unique ON cars (driver_id) WHERE driver_id IS NOT NULL;
 ALTER TABLE bookings ALTER COLUMN route_id DROP NOT NULL;
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS from_name text NOT NULL DEFAULT '';
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS to_name text NOT NULL DEFAULT '';
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS distance_km integer NOT NULL DEFAULT 0;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS trip_type text NOT NULL DEFAULT 'drop_off';
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS trip_days integer NOT NULL DEFAULT 1;
 `;
 
 async function main() {

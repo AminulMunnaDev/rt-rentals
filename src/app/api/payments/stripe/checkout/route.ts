@@ -97,6 +97,8 @@ export async function POST(request: Request) {
       fromName: row.booking.fromName,
       toName: row.booking.toName,
       distanceKm: row.booking.distanceKm,
+      tripType: row.booking.tripType,
+      tripDays: row.booking.tripDays,
       routeName: row.routeName,
     }).en;
 

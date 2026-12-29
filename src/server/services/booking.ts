@@ -13,8 +13,10 @@ import {
 import { getDb } from "@/server/lib/db";
 import { RENTAL_CONFIG } from "@/server/lib/config";
 import {
-  calculateDistanceFarePaisa,
+  calculateTripFareBreakdown,
   estimateDurationMinutes,
+  formatTripTypeLabel,
+  type TripType,
 } from "@/lib/bangladesh-places";
 import { expireOverdueBookings } from "./availability";
 import { buildSlotTimestamps, parseDhakaDateTime } from "./slots";
@@ -86,10 +88,12 @@ export async function getUserDocumentApprovalStatus(
 export async function createBookingHold(input: {
   userId: string;
   carSlugOrId: string;
-  fromName: string;
-  toName: string;
-  distanceKm: number;
+  fromName?: string;
+  toName?: string;
+  distanceKm?: number;
   durationMinutes?: number;
+  tripType?: TripType;
+  days?: number;
   date: string;
   time: string;
   pickupAddress?: string;
@@ -118,28 +122,53 @@ export async function createBookingHold(input: {
     throw new BookingError("Selected car is unavailable.", 404);
   }
 
-  const safeDistanceKm = Math.max(1, Math.min(1500, Math.round(input.distanceKm)));
-  const safeDurationMins =
-    input.durationMinutes && input.durationMinutes >= 30
-      ? Math.min(2880, Math.round(input.durationMinutes))
-      : estimateDurationMinutes(safeDistanceKm);
+  const tripType: TripType = input.tripType ?? "drop_off";
+  const safeDistanceKm =
+    tripType === "body_only"
+      ? 0
+      : Math.max(1, Math.min(1500, Math.round(input.distanceKm ?? 1)));
 
-  const pricePaisa = calculateDistanceFarePaisa({
+  const breakdown = calculateTripFareBreakdown({
+    tripType,
+    days: input.days ?? 1,
     distanceKm: safeDistanceKm,
     perKmPaisa: car.perKmPaisa,
+    bodyRentPaisa: car.bodyRentPaisa,
     minFarePaisa: car.minFarePaisa,
   });
+
+  // Compute accurate slot duration (multi-day stays & body-only lock full days)
+  const oneWayDurationMins =
+    input.durationMinutes && input.durationMinutes >= 30
+      ? Math.min(2880, Math.round(input.durationMinutes))
+      : estimateDurationMinutes(Math.max(1, safeDistanceKm));
+
+  const lockDurationMins =
+    tripType === "body_only" || tripType === "round_trip_stay" || breakdown.days > 1
+      ? Math.min(30 * 24 * 60, breakdown.days * 24 * 60)
+      : tripType === "round_trip"
+      ? Math.min(24 * 60, Math.max(360, oneWayDurationMins * 2 + 120))
+      : oneWayDurationMins;
 
   const startAt = parseDhakaDateTime(input.date, input.time);
   const { endAt, slots } = buildSlotTimestamps(
     startAt,
-    safeDurationMins,
+    lockDurationMins,
     RENTAL_CONFIG.turnaroundBufferMinutes
   );
 
   const holdExpiresAt = new Date(
     Date.now() + RENTAL_CONFIG.holdDurationMinutes * 60 * 1000
   );
+
+  const fromLabel =
+    input.fromName?.trim() ||
+    (tripType === "body_only" ? "Pickup Location" : "Dhaka City");
+  const toLabel =
+    input.toName?.trim() ||
+    (tripType === "body_only"
+      ? `Body Rent Only (${breakdown.days} ${breakdown.days === 1 ? "day" : "days"})`
+      : "Destination");
 
   try {
     const created = await db.transaction(async (tx) => {
@@ -151,15 +180,17 @@ export async function createBookingHold(input: {
           carId: car.id,
           driverId: car.driverId ?? null,
           routeId: null,
-          fromName: input.fromName.trim(),
-          toName: input.toName.trim(),
-          distanceKm: safeDistanceKm,
+          fromName: fromLabel,
+          toName: toLabel,
+          distanceKm: breakdown.billableDistanceKm,
+          tripType: breakdown.tripType,
+          tripDays: breakdown.days,
           mode: "with_driver",
           pickupAddress: input.pickupAddress?.trim() ?? "",
           contactPhone: input.contactPhone.trim(),
           startAt,
           endAt,
-          pricePaisa,
+          pricePaisa: breakdown.totalPaisa,
           status: "pending_payment",
           docStatus: "not_required",
           holdExpiresAt,
@@ -434,14 +465,25 @@ export function formatBookingRouteLabel(params: {
   fromName?: string | null;
   toName?: string | null;
   distanceKm?: number | null;
+  tripType?: string | null;
+  tripDays?: number | null;
   routeName?: { en: string; bn: string } | null;
 }): { en: string; bn: string } {
+  if (params.tripType === "body_only") {
+    const d = Math.max(1, params.tripDays ?? 1);
+    const label = `Body Rent Only (${d} ${d === 1 ? "day" : "days"}) • Fuel, Driver & Tolls Guest Side`;
+    return { en: label, bn: label };
+  }
   if (params.fromName && params.toName) {
     const kmSuffix =
       params.distanceKm && params.distanceKm > 0
         ? ` (${params.distanceKm} km)`
         : "";
-    const label = `${params.fromName} → ${params.toName}${kmSuffix}`;
+    const typeTag =
+      params.tripType && params.tripType !== "drop_off"
+        ? ` • ${formatTripTypeLabel(params.tripType, params.tripDays ?? 1)}`
+        : "";
+    const label = `${params.fromName} → ${params.toName}${kmSuffix}${typeTag}`;
     return { en: label, bn: label };
   }
   if (params.routeName) {

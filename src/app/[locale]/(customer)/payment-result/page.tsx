@@ -1,6 +1,5 @@
 import {
   AlertTriangle,
-  ArrowRight,
   CheckCircle2,
   RotateCcw,
   XCircle,
@@ -49,7 +48,6 @@ export default async function PaymentResultPage({
   let wallet = (query.wallet ?? "bkash").toUpperCase();
   let amountPaisa = Number(query.amountPaisa) || 450000;
 
-  // Server-side verification when returning from Stripe Checkout
   if (query.session_id && isStripeConfigured()) {
     try {
       const stripe = getStripe();
@@ -88,7 +86,7 @@ export default async function PaymentResultPage({
       : status === "failed"
       ? {
           icon: XCircle,
-          iconBg: "bg-primary-soft text-primary",
+          iconBg: "bg-primary-soft text-primary-text",
           badgeTone: "primary" as const,
           statusText: "PENDING_PAYMENT",
           title: t("failedTitle"),
@@ -96,7 +94,7 @@ export default async function PaymentResultPage({
         }
       : {
           icon: AlertTriangle,
-          iconBg: "bg-accent text-ink",
+          iconBg: "bg-accent-soft text-accent",
           badgeTone: "accent" as const,
           statusText: "REVIEW_OR_REFUND",
           title: t("lateTitle"),
@@ -106,12 +104,12 @@ export default async function PaymentResultPage({
   const Icon = config.icon;
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-10 sm:px-6 sm:py-16">
+    <div className="mx-auto max-w-xl px-6 py-12 sm:py-16">
       <Card className="p-6 text-center sm:p-8">
         <span
-          className={`mx-auto mb-4 inline-flex h-16 w-16 items-center justify-center rounded-3xl ${config.iconBg}`}
+          className={`mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl ${config.iconBg}`}
         >
-          <Icon className="h-8 w-8" aria-hidden="true" />
+          <Icon className="h-7 w-7" strokeWidth={1.5} aria-hidden="true" />
         </span>
 
         <div className="mb-3 flex justify-center">
@@ -121,18 +119,18 @@ export default async function PaymentResultPage({
         <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
           {config.title}
         </h1>
-        <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">
+        <p className="mt-2 text-sm leading-relaxed text-ink-muted">
           {config.desc}
         </p>
 
-        <dl className="mt-6 space-y-3 rounded-2xl border border-border-warm bg-surface-warm/70 p-4 text-left text-sm">
+        <dl className="mt-6 space-y-3 rounded-xl bg-surface-warm p-4 text-left text-sm">
           <div className="flex items-center justify-between gap-4">
             <dt className="text-ink-muted">{t("bookingId")}</dt>
-            <dd className="font-mono font-bold text-ink">{bookingId}</dd>
+            <dd className="font-mono font-semibold text-ink">{bookingId}</dd>
           </div>
           <div className="flex items-center justify-between gap-4">
             <dt className="text-ink-muted">{t("tranId")}</dt>
-            <dd className="max-w-[230px] truncate font-mono text-xs font-semibold text-ink sm:max-w-[280px]">
+            <dd className="max-w-[230px] truncate font-mono text-xs text-ink sm:max-w-[280px]">
               {tranId}
             </dd>
           </div>
@@ -141,8 +139,8 @@ export default async function PaymentResultPage({
             <dd className="font-semibold text-ink">{wallet}</dd>
           </div>
           <div className="flex items-center justify-between gap-4 border-t border-border-warm pt-3">
-            <dt className="font-semibold text-ink-muted">{t("amountPaid")}</dt>
-            <dd className="text-lg font-bold text-ink">
+            <dt className="text-ink-muted">{t("amountPaid")}</dt>
+            <dd className="text-lg font-bold tabular-nums text-ink">
               {formatPaisa(amountPaisa, appLocale)}
             </dd>
           </div>
@@ -154,7 +152,7 @@ export default async function PaymentResultPage({
               href={`/checkout/${bookingUuid ?? bookingId.toLowerCase()}`}
               className={buttonClasses({ variant: "primary", size: "md" })}
             >
-              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              <RotateCcw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               <span>{t("retryPayment")}</span>
             </Link>
           ) : (
@@ -162,8 +160,7 @@ export default async function PaymentResultPage({
               href={bookingUuid ? "/bookings" : "/cars"}
               className={buttonClasses({ variant: "primary", size: "md" })}
             >
-              <span>{bookingUuid ? "My Bookings" : t("browseMore")}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              {bookingUuid ? "My bookings" : t("browseMore")}
             </Link>
           )}
           <Link

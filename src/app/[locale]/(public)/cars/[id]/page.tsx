@@ -1,16 +1,12 @@
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
-  ArrowRight,
   Briefcase,
   CheckCircle2,
-  Clock,
   Cog,
   Fuel,
   IdCard,
-  MapPin,
   PhoneCall,
-  ShieldCheck,
   UserCheck,
   Users,
 } from "lucide-react";
@@ -19,7 +15,6 @@ import { Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { getLocalized } from "@/lib/demo-catalog";
 import {
-  calculateDistanceFarePaisa,
   DEFAULT_DEPARTURE,
   DEFAULT_DESTINATION,
   estimateDurationMinutes,
@@ -27,9 +22,9 @@ import {
 } from "@/lib/bangladesh-places";
 import { getPublicCatalog } from "@/server/services/catalog";
 import { getTomorrowDateIso } from "@/lib/dates";
-import { formatPaisa, toLocaleDigits } from "@/lib/format";
-import { HoldCarButton } from "@/components/booking/HoldCarButton";
-import { buttonClasses } from "@/components/ui/Button";
+import { toLocaleDigits } from "@/lib/format";
+import { CarTripBookingPanel } from "@/components/booking/CarTripBookingPanel";
+import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 
 export const dynamic = "force-dynamic";
@@ -89,13 +84,8 @@ export default async function CarDetailPage({
   const date = query.date ?? getTomorrowDateIso();
   const time = query.time ?? "09:00";
 
-  const pricePaisa = calculateDistanceFarePaisa({
-    distanceKm,
-    perKmPaisa: car.perKmPaisa,
-    minFarePaisa: car.minFarePaisa,
-  });
+  const bodyRentTaka = Math.round(car.bodyRentPaisa / 100);
   const perKmTaka = Math.round(car.perKmPaisa / 100);
-  const minFareTaka = Math.round(car.minFarePaisa / 100);
 
   const routeQuery = new URLSearchParams({
     from: fromName,
@@ -113,17 +103,17 @@ export default async function CarDetailPage({
   const backHref = hasRoute ? `/cars?${routeQuery}` : "/cars";
 
   return (
-    <div className="mx-auto max-w-6xl px-5 pb-28 pt-8 sm:px-8 sm:pb-16 sm:pt-12">
+    <div className="mx-auto max-w-7xl px-6 pb-28 pt-8 sm:pb-16 lg:px-8 lg:pt-12">
       <Link
         href={backHref}
-        className="mb-6 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-primary"
+        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-ink-muted transition-colors duration-150 hover:text-ink"
       >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
         <span>{t("backToCars")}</span>
       </Link>
 
       <div className="grid gap-8 lg:grid-cols-12">
-        {/* Left Column: Pure Vehicle Info & Specifications */}
+        {/* Left Column: Vehicle Info, Specifications & Dedicated Driver */}
         <div className="space-y-6 lg:col-span-7">
           <Card className="overflow-hidden">
             <div className="aspect-[16/10] bg-surface-warm">
@@ -138,43 +128,43 @@ export default async function CarDetailPage({
               />
             </div>
 
-            <div className="p-6 sm:p-7">
+            <div className="p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
+                <span className="text-xs font-medium text-ink-subtle">
                   {getLocalized(car.typeLabel, appLocale)}
-                </p>
-                <span className="rounded-lg border border-border-warm bg-canvas px-2.5 py-1 text-[11px] font-bold tracking-wide text-ink-muted">
+                </span>
+                <span className="rounded-md bg-surface-warm px-2.5 py-1 font-mono text-xs text-ink-muted">
                   {car.plate}
                 </span>
               </div>
 
-              <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+              <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                 {getLocalized(car.name, appLocale)}
               </h1>
 
               <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-2xl bg-surface-warm p-3.5">
-                  <Users className="mb-1.5 h-4 w-4 text-primary" />
+                <div className="rounded-xl bg-surface-warm p-3.5">
+                  <Users className="mb-2 h-4 w-4 text-ink-muted" strokeWidth={1.5} />
                   <span className="block text-xs font-semibold text-ink">
                     {tFleet("seats", {
                       count: toLocaleDigits(car.seats, appLocale),
                     })}
                   </span>
                 </div>
-                <div className="rounded-2xl bg-surface-warm p-3.5">
-                  <Briefcase className="mb-1.5 h-4 w-4 text-secondary" />
+                <div className="rounded-xl bg-surface-warm p-3.5">
+                  <Briefcase className="mb-2 h-4 w-4 text-ink-muted" strokeWidth={1.5} />
                   <span className="block text-xs font-semibold text-ink">
-                    {toLocaleDigits(car.luggage, appLocale)} Bags
+                    {toLocaleDigits(car.luggage, appLocale)} bags
                   </span>
                 </div>
-                <div className="rounded-2xl bg-surface-warm p-3.5">
-                  <Cog className="mb-1.5 h-4 w-4 text-ink-muted" />
+                <div className="rounded-xl bg-surface-warm p-3.5">
+                  <Cog className="mb-2 h-4 w-4 text-ink-muted" strokeWidth={1.5} />
                   <span className="block text-xs font-semibold text-ink">
                     {getLocalized(car.transmission, appLocale)}
                   </span>
                 </div>
-                <div className="rounded-2xl bg-surface-warm p-3.5">
-                  <Fuel className="mb-1.5 h-4 w-4 text-primary" />
+                <div className="rounded-xl bg-surface-warm p-3.5">
+                  <Fuel className="mb-2 h-4 w-4 text-ink-muted" strokeWidth={1.5} />
                   <span className="block text-xs font-semibold text-ink">
                     {getLocalized(car.fuelType, appLocale)}
                   </span>
@@ -184,7 +174,7 @@ export default async function CarDetailPage({
           </Card>
 
           {/* Vehicle Details & Specifications */}
-          <Card className="p-6 sm:p-7">
+          <Card className="p-6">
             <h2 className="mb-4 text-base font-bold text-ink">
               {appLocale === "bn" ? "গাড়ির বিস্তারিত তথ্য" : "Vehicle Specifications"}
             </h2>
@@ -197,59 +187,61 @@ export default async function CarDetailPage({
               </div>
               <div className="flex justify-between border-b border-border-warm pb-2.5">
                 <dt className="text-ink-muted">Registration</dt>
-                <dd className="font-semibold text-ink">{car.plate}</dd>
-              </div>
-              <div className="flex justify-between border-b border-border-warm pb-2.5">
-                <dt className="text-ink-muted">Air Conditioning</dt>
-                <dd className="font-semibold text-ink">Full Dual-Zone AC</dd>
-              </div>
-              <div className="flex justify-between border-b border-border-warm pb-2.5">
-                <dt className="text-ink-muted">Rental Service</dt>
-                <dd className="font-semibold text-secondary">Chauffeur Included</dd>
-              </div>
-              <div className="flex justify-between border-b border-border-warm pb-2.5">
-                <dt className="text-ink-muted">Fuel System</dt>
-                <dd className="font-semibold text-ink">
-                  {getLocalized(car.fuelType, appLocale)}
+                <dd className="font-mono text-xs font-semibold text-ink">
+                  {car.plate}
                 </dd>
               </div>
               <div className="flex justify-between border-b border-border-warm pb-2.5">
-                <dt className="text-ink-muted">Transmission</dt>
-                <dd className="font-semibold text-ink">
-                  {getLocalized(car.transmission, appLocale)}
+                <dt className="text-ink-muted">Daily body rent</dt>
+                <dd className="font-semibold tabular-nums text-ink">
+                  ৳{toLocaleDigits(bodyRentTaka.toLocaleString("en-IN"), appLocale)} / day
                 </dd>
+              </div>
+              <div className="flex justify-between border-b border-border-warm pb-2.5">
+                <dt className="text-ink-muted">Per-km rate</dt>
+                <dd className="font-semibold tabular-nums text-ink">
+                  ৳{toLocaleDigits(perKmTaka, appLocale)} / km
+                </dd>
+              </div>
+              <div className="flex justify-between border-b border-border-warm pb-2.5">
+                <dt className="text-ink-muted">Air conditioning</dt>
+                <dd className="font-semibold text-ink">Full dual-zone AC</dd>
+              </div>
+              <div className="flex justify-between border-b border-border-warm pb-2.5">
+                <dt className="text-ink-muted">Rental service</dt>
+                <dd className="font-semibold text-secondary">Chauffeur included</dd>
               </div>
             </dl>
           </Card>
 
           {/* Dedicated Chauffeur Card */}
           {car.driver && (
-            <Card className="p-6 sm:p-7">
+            <Card className="p-6">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-base font-bold text-ink">
-                  <UserCheck className="h-5 w-5 text-secondary" aria-hidden="true" />
+                  <UserCheck className="h-5 w-5 text-secondary" strokeWidth={1.5} aria-hidden="true" />
                   <span>
                     {appLocale === "bn"
                       ? "নির্ধারিত ড্রাইভারের তথ্য"
-                      : "Assigned Car Driver"}
+                      : "Assigned car driver"}
                   </span>
                 </h2>
-                <span className="rounded-full bg-secondary-soft px-3 py-1 text-[11px] font-bold text-secondary">
-                  {appLocale === "bn" ? "যাচাইকৃত ড্রাইভার" : "Verified Chauffeur"}
-                </span>
+                <Badge tone="secondary">
+                  {appLocale === "bn" ? "যাচাইকৃত ড্রাইভার" : "Verified chauffeur"}
+                </Badge>
               </div>
 
-              <div className="flex flex-col gap-4 rounded-2xl border border-border-warm bg-surface-warm/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-4 rounded-xl bg-surface-warm p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3.5">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-secondary text-base font-bold text-white">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-charcoal text-base font-bold text-charcoal-ink">
                     {car.driver.name.charAt(0).toUpperCase()}
                   </span>
                   <div>
-                    <p className="text-base font-bold text-ink">
+                    <p className="text-base font-semibold text-ink">
                       {car.driver.name}
                     </p>
-                    <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-ink-muted">
-                      <IdCard className="h-3.5 w-3.5 text-ink-subtle" aria-hidden="true" />
+                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-muted">
+                      <IdCard className="h-3.5 w-3.5 text-ink-subtle" strokeWidth={1.5} aria-hidden="true" />
                       <span>Licence: {car.driver.licenceNo}</span>
                     </p>
                   </div>
@@ -257,253 +249,66 @@ export default async function CarDetailPage({
 
                 <a
                   href={`tel:${car.driver.phone}`}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border-warm bg-surface px-4 text-xs font-bold text-ink transition-colors hover:border-secondary hover:text-secondary"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border-strong bg-surface px-4 text-xs font-semibold tabular-nums text-ink transition-colors duration-150 hover:border-secondary hover:text-secondary"
                 >
-                  <PhoneCall className="h-3.5 w-3.5 text-secondary" aria-hidden="true" />
+                  <PhoneCall className="h-3.5 w-3.5 text-secondary" strokeWidth={1.5} aria-hidden="true" />
                   <span>{car.driver.phone}</span>
                 </a>
               </div>
             </Card>
           )}
 
-          <Card className="p-6 sm:p-7">
+          {/* Inclusions */}
+          <Card className="p-6">
             <h2 className="mb-4 text-base font-bold text-ink">
               {t("includedTitle")}
             </h2>
             <ul className="space-y-3 text-sm text-ink-muted">
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-secondary" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-secondary" strokeWidth={1.5} />
                 <span>{t("inclusions.driver")}</span>
               </li>
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-secondary" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-secondary" strokeWidth={1.5} />
                 <span>{t("inclusions.cleanCar")}</span>
               </li>
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-secondary" />
-                <span>{t("inclusions.support")}</span>
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-secondary" strokeWidth={1.5} />
+                <span>
+                  Choose Drop-Off, Round Trip, Multi-Day Stay, or Body Rent Only (all expenses on guest side).
+                </span>
               </li>
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary-text" strokeWidth={1.5} />
                 <span>
-                  Highway &amp; bridge tolls are excluded and paid separately as per actual receipts.
+                  Highway and bridge tolls are excluded and paid separately as per actual receipts.
                 </span>
               </li>
             </ul>
           </Card>
         </div>
 
-        {/* Right Sticky Column: Car Info Pricing (when exploring) OR Selected Trip Checkout (after choosing route) */}
-        <div className="hidden lg:col-span-5 lg:block">
-          {hasRoute ? (
-            <Card className="sticky top-24 p-6 sm:p-7">
-              <div className="mb-4 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary-soft px-3 py-1 text-xs font-semibold text-secondary">
-                  <UserCheck className="h-3.5 w-3.5" />
-                  <span>Driver Included</span>
-                </span>
-                <Link
-                  href={`/?${routeQuery}&car=${car.slug}#route-planner`}
-                  className="text-xs font-semibold text-primary hover:underline"
-                >
-                  Change route
-                </Link>
-              </div>
-
-              <div className="space-y-2.5 rounded-2xl bg-surface-warm/70 p-4 text-sm">
-                <div className="flex items-start gap-2">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-secondary" />
-                  <div>
-                    <span className="block text-[11px] font-semibold text-ink-subtle">
-                      Departure
-                    </span>
-                    <span className="font-semibold text-ink">{fromName}</span>
-                  </div>
-                </div>
-                <div className="flex items-start gap-2">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                  <div>
-                    <span className="block text-[11px] font-semibold text-ink-subtle">
-                      Destination
-                    </span>
-                    <span className="font-semibold text-ink">{toName}</span>
-                  </div>
-                </div>
-              </div>
-
-              <dl className="mt-5 space-y-2.5 text-sm">
-                <div className="flex justify-between">
-                  <dt className="text-ink-muted">Pickup</dt>
-                  <dd className="font-semibold text-ink">
-                    {toLocaleDigits(`${date} • ${time}`, appLocale)}
-                  </dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-ink-muted">Distance</dt>
-                  <dd className="font-semibold tabular-nums text-ink">
-                    {toLocaleDigits(distanceKm, appLocale)} km
-                  </dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-ink-muted">Rate per km</dt>
-                  <dd className="font-semibold tabular-nums text-ink">
-                    ৳{toLocaleDigits(perKmTaka, appLocale)} / km
-                  </dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-ink-muted">Tolls</dt>
-                  <dd className="font-semibold text-ink-muted">Excluded</dd>
-                </div>
-              </dl>
-
-              <div className="my-5 border-t border-border-warm pt-4">
-                <span className="block text-xs font-semibold text-ink-muted">
-                  Estimated Trip Fare (Without Tolls)
-                </span>
-                <span className="mt-1 block text-4xl font-bold tabular-nums tracking-tight text-ink">
-                  {formatPaisa(pricePaisa, appLocale)}
-                </span>
-              </div>
-
-              <HoldCarButton
-                carSlug={car.slug}
-                fromName={fromName}
-                toName={toName}
-                distanceKm={distanceKm}
-                durationMinutes={durationMinutes}
-                date={date}
-                time={time}
-                label={t("proceedCheckout")}
-                size="lg"
-              />
-
-              <p className="mt-3.5 flex items-center justify-center gap-1.5 text-center text-xs text-ink-muted">
-                <Clock className="h-3.5 w-3.5 text-primary" />
-                <span>{t("holdNote")}</span>
-              </p>
-            </Card>
-          ) : (
-            <Card className="sticky top-24 p-6 sm:p-7">
-              <div className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-secondary-soft px-3 py-1 text-xs font-semibold text-secondary">
-                <UserCheck className="h-3.5 w-3.5" />
-                <span>Chauffeur-Driven Only</span>
-              </div>
-
-              <div>
-                <span className="block text-xs font-semibold text-ink-muted">
-                  {appLocale === "bn" ? "প্রতি কিলোমিটার ভাড়া" : "Per-KM Rate"}
-                </span>
-                <p className="mt-1 text-4xl font-bold tabular-nums tracking-tight text-ink">
-                  ৳{toLocaleDigits(perKmTaka, appLocale)}
-                  <span className="text-lg font-semibold text-ink-muted">
-                    {" "}
-                    / km
-                  </span>
-                </p>
-              </div>
-
-              <dl className="mt-5 space-y-2.5 border-t border-border-warm pt-4 text-sm">
-                <div className="flex justify-between">
-                  <dt className="text-ink-muted">Minimum trip fare</dt>
-                  <dd className="font-semibold tabular-nums text-ink">
-                    ৳{toLocaleDigits(minFareTaka.toLocaleString("en-IN"), appLocale)}
-                  </dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-ink-muted">Passenger capacity</dt>
-                  <dd className="font-semibold text-ink">
-                    {toLocaleDigits(car.seats, appLocale)} seats •{" "}
-                    {toLocaleDigits(car.luggage, appLocale)} bags
-                  </dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-ink-muted">Chauffeur</dt>
-                  <dd className="font-semibold text-secondary">Included</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-ink-muted">Highway &amp; bridge tolls</dt>
-                  <dd className="font-semibold text-ink-muted">Excluded</dd>
-                </div>
-              </dl>
-
-              <Link
-                href={`/?car=${car.slug}#route-planner`}
-                className={buttonClasses({
-                  variant: "primary",
-                  size: "lg",
-                  className: "mt-6 w-full",
-                })}
-              >
-                <span>
-                  {appLocale === "bn"
-                    ? "রুট নির্বাচন করে বুক করুন"
-                    : "Choose Route on Map to Book"}
-                </span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-
-              <p className="mt-3.5 flex items-center justify-center gap-1.5 text-center text-xs text-ink-muted">
-                <ShieldCheck className="h-3.5 w-3.5 text-secondary" />
-                <span>
-                  {appLocale === "bn"
-                    ? "ম্যাপে দূরত্ব বেছে নিলেই চূড়ান্ত ভাড়া দেখতে পারবেন"
-                    : "Pick your departure & destination on the map to see exact trip fare"}
-                </span>
-              </p>
-            </Card>
-          )}
-        </div>
-      </div>
-
-      {/* 360px Mobile Sticky Bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border-warm bg-surface/95 px-4 py-3 backdrop-blur-md lg:hidden">
-        <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
-          {hasRoute ? (
-            <>
-              <div>
-                <span className="block text-[11px] font-medium text-ink-muted">
-                  {toLocaleDigits(distanceKm, appLocale)} km • Excl. tolls
-                </span>
-                <span className="text-xl font-bold tabular-nums text-ink">
-                  {formatPaisa(pricePaisa, appLocale)}
-                </span>
-              </div>
-              <HoldCarButton
-                carSlug={car.slug}
-                fromName={fromName}
-                toName={toName}
-                distanceKm={distanceKm}
-                durationMinutes={durationMinutes}
-                date={date}
-                time={time}
-                label={t("proceedCheckout")}
-                size="md"
-                className="w-48 shrink-0"
-              />
-            </>
-          ) : (
-            <>
-              <div>
-                <span className="block text-[11px] font-medium text-ink-muted">
-                  Driver included • Excl. tolls
-                </span>
-                <span className="text-xl font-bold tabular-nums text-ink">
-                  ৳{toLocaleDigits(perKmTaka, appLocale)}/km
-                </span>
-              </div>
-              <Link
-                href={`/?car=${car.slug}#route-planner`}
-                className={buttonClasses({
-                  variant: "primary",
-                  size: "md",
-                  className: "shrink-0 px-5",
-                })}
-              >
-                <span>Select Route</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </>
-          )}
+        {/* Right Sticky Column */}
+        <div className="lg:col-span-5">
+          <CarTripBookingPanel
+            locale={appLocale}
+            carSlug={car.slug}
+            perKmPaisa={car.perKmPaisa}
+            bodyRentPaisa={car.bodyRentPaisa}
+            minFarePaisa={car.minFarePaisa}
+            seats={car.seats}
+            luggage={car.luggage}
+            hasRoute={hasRoute}
+            fromName={hasRoute ? fromName : ""}
+            toName={hasRoute ? toName : ""}
+            distanceKm={hasRoute ? distanceKm : 0}
+            durationMinutes={durationMinutes}
+            initialDate={date}
+            initialTime={time}
+            routeQuery={hasRoute ? routeQuery : ""}
+            proceedLabel={t("proceedCheckout")}
+            holdNote={t("holdNote")}
+          />
         </div>
       </div>
     </div>

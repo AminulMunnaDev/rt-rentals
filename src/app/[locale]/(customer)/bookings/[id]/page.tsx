@@ -86,6 +86,8 @@ export default async function BookingDetailPage({
     fromName: row.booking.fromName,
     toName: row.booking.toName,
     distanceKm: row.booking.distanceKm,
+    tripType: row.booking.tripType,
+    tripDays: row.booking.tripDays,
     routeName: row.routeName,
   });
 
@@ -136,21 +138,21 @@ export default async function BookingDetailPage({
   ];
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6 sm:py-12">
+    <div className="mx-auto max-w-4xl space-y-6 px-6 py-10 lg:px-8 lg:py-12">
       <Link
         href="/bookings"
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-primary"
+        className="inline-flex items-center gap-2 text-sm font-medium text-ink-muted transition-colors duration-150 hover:text-ink"
       >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
         <span>{t("backToBookings")}</span>
       </Link>
 
       {/* Header & Live Timeline */}
-      <Card className="p-5 sm:p-7">
+      <Card className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs font-bold text-ink-muted">
+              <span className="font-mono text-xs text-ink-muted">
                 {row.booking.code}
               </span>
               <Badge
@@ -165,19 +167,6 @@ export default async function BookingDetailPage({
               >
                 {row.booking.status.replace("_", " ").toUpperCase()}
               </Badge>
-              {row.booking.mode === "self_drive" && (
-                <Badge
-                  tone={
-                    row.booking.docStatus === "approved"
-                      ? "secondary"
-                      : row.booking.docStatus === "rejected"
-                      ? "primary"
-                      : "accent"
-                  }
-                >
-                  DOCS: {row.booking.docStatus.toUpperCase()}
-                </Badge>
-              )}
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
               {getLocalized(row.carName, appLocale)}
@@ -188,10 +177,10 @@ export default async function BookingDetailPage({
           </div>
 
           <div className="text-left sm:text-right">
-            <span className="block text-xs font-semibold text-ink-muted">
+            <span className="block text-xs text-ink-muted">
               {t("totalFare")}
             </span>
-            <span className="text-3xl font-bold tracking-tight text-ink">
+            <span className="text-3xl font-bold tabular-nums tracking-tight text-ink">
               {formatPaisa(row.booking.pricePaisa, appLocale)}
             </span>
           </div>
@@ -199,25 +188,26 @@ export default async function BookingDetailPage({
 
         {/* Live 4-step timeline */}
         {activeStepIdx >= 0 && (
-          <div className="mt-6 grid grid-cols-2 gap-2.5 border-t border-border-warm pt-6 sm:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-3 border-t border-border-warm pt-6 sm:grid-cols-4">
             {timelineSteps.map((step, index) => {
               const reached = index <= activeStepIdx;
               return (
                 <div
                   key={step.key}
                   className={cn(
-                    "rounded-2xl border px-3 py-3 text-xs font-semibold",
+                    "rounded-xl px-3 py-3 text-xs font-semibold",
                     reached
-                      ? "border-secondary/30 bg-secondary-soft text-secondary"
-                      : "border-border-warm bg-surface-warm/60 text-ink-muted"
+                      ? "bg-secondary-soft text-secondary"
+                      : "bg-surface-warm text-ink-muted"
                   )}
                 >
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <CheckCircle2
                       className={cn(
                         "h-4 w-4 shrink-0",
-                        reached ? "text-secondary" : "text-ink-muted/40"
+                        reached ? "text-secondary" : "text-ink-subtle/45"
                       )}
+                      strokeWidth={1.5}
                       aria-hidden="true"
                     />
                     <span>{step.label}</span>
@@ -242,18 +232,18 @@ export default async function BookingDetailPage({
 
       {/* Assigned Driver Card */}
       {driver && (
-        <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <Card className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3.5">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary-soft text-secondary">
-              <UserCheck className="h-6 w-6" aria-hidden="true" />
+            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-secondary-soft text-secondary">
+              <UserCheck className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
             </span>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-secondary">
+              <p className="text-xs font-semibold text-secondary">
                 {t("assignedDriver")}
               </p>
               <p className="text-base font-bold text-ink">{driver.name}</p>
               <p className="text-xs text-ink-muted">
-                {driver.phone} • {driver.licenceNo}
+                {driver.phone} ({driver.licenceNo})
               </p>
             </div>
           </div>
@@ -262,7 +252,7 @@ export default async function BookingDetailPage({
             href={`tel:${driver.phone}`}
             className={buttonClasses({ variant: "secondary", size: "sm" })}
           >
-            <PhoneCall className="h-4 w-4" aria-hidden="true" />
+            <PhoneCall className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
             <span>{t("callDriver")}</span>
           </a>
         </Card>
@@ -270,10 +260,10 @@ export default async function BookingDetailPage({
 
       {/* Trip & Payment Receipt */}
       <div className="grid gap-6 md:grid-cols-2">
-        <Card className="p-5 sm:p-6">
+        <Card className="p-6">
           <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-ink">
-            <CarFront className="h-5 w-5 text-primary" aria-hidden="true" />
-            {t("tripSummary")}
+            <CarFront className="h-5 w-5 text-primary-text" strokeWidth={1.5} aria-hidden="true" />
+            <span>{t("tripSummary")}</span>
           </h2>
           <dl className="space-y-3 text-sm">
             <div className="flex justify-between gap-4">
@@ -289,18 +279,18 @@ export default async function BookingDetailPage({
               </dd>
             </div>
             <div className="flex items-start justify-between gap-4">
-              <dt className="flex items-center gap-1 text-ink-muted">
-                <Calendar className="h-3.5 w-3.5" />
-                {t("pickupTime")}
+              <dt className="flex items-center gap-1.5 text-ink-muted">
+                <Calendar className="h-3.5 w-3.5 text-ink-subtle" strokeWidth={1.5} />
+                <span>{t("pickupTime")}</span>
               </dt>
               <dd className="text-right font-semibold text-ink">
                 {fmtDhaka(row.booking.startAt)} (BST)
               </dd>
             </div>
             <div className="flex items-start justify-between gap-4">
-              <dt className="flex items-center gap-1 text-ink-muted">
-                <MapPin className="h-3.5 w-3.5" />
-                {t("pickupAddress")}
+              <dt className="flex items-center gap-1.5 text-ink-muted">
+                <MapPin className="h-3.5 w-3.5 text-ink-subtle" strokeWidth={1.5} />
+                <span>{t("pickupAddress")}</span>
               </dt>
               <dd className="text-right font-semibold text-ink">
                 {row.booking.pickupAddress || "—"}
@@ -309,10 +299,10 @@ export default async function BookingDetailPage({
           </dl>
         </Card>
 
-        <Card className="p-5 sm:p-6">
+        <Card className="p-6">
           <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-ink">
-            <Receipt className="h-5 w-5 text-secondary" aria-hidden="true" />
-            {t("paymentReceipt")}
+            <Receipt className="h-5 w-5 text-secondary" strokeWidth={1.5} aria-hidden="true" />
+            <span>{t("paymentReceipt")}</span>
           </h2>
           <dl className="space-y-3 text-sm">
             <div className="flex justify-between gap-4">
@@ -329,13 +319,13 @@ export default async function BookingDetailPage({
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-ink-muted">{t("tranId")}</dt>
-              <dd className="font-mono text-xs font-semibold text-ink">
+              <dd className="font-mono text-xs text-ink">
                 {latestPayment?.tranId ?? "—"}
               </dd>
             </div>
             {refund && (
-              <div className="rounded-2xl border border-accent/60 bg-accent-soft p-3 text-xs">
-                <span className="font-bold text-ink">
+              <div className="rounded-xl bg-accent-soft p-3 text-xs">
+                <span className="font-semibold text-accent">
                   {t("refundStatus")}: {refund.status.toUpperCase()}
                 </span>
                 <p className="mt-1 text-ink-muted">{refund.reason}</p>

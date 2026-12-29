@@ -1,21 +1,21 @@
 {
   "brand": {
-    "name": "RT Rentals",
-    "tagline": "বাংলাদেশজুড়ে ড্রাইভারসহ গাড়ি ভাড়া",
-    "badge": "স্বচ্ছ প্রতি কিমি ভাড়া"
+    "name": "RT RENTAL",
+    "tagline": "আপনার যাত্রা, আমাদের দায়িত্ব",
+    "badge": "ড্রাইভারসহ প্রাইভেট ফ্লিট"
   },
   "nav": {
     "home": "হোম",
-    "cars": "গাড়ি দেখুন",
-    "routes": "জনপ্রিয় রুট",
+    "cars": "ফ্লিট",
+    "routes": "লোকেশন",
     "terms": "শর্তাবলি",
     "privacy": "গোপনীয়তা নীতি",
     "refundPolicy": "রিফান্ড নীতি",
     "paymentDemo": "পেমেন্ট ডেমো",
     "admin": "অ্যাডমিন",
     "myBookings": "আমার বুকিং",
-    "login": "লগইন",
-    "bookNow": "গাড়ি খুঁজুন",
+    "login": "সাইন ইন",
+    "bookNow": "বুক করুন",
     "switchLanguage": "English"
   },
   "hero": {

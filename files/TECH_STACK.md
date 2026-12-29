@@ -3,8 +3,7 @@
 | Area | Choice |
 |---|---|
 | Framework | Next.js (App Router) + TypeScript |
-| Styling | Tailwind CSS v4 |
-| UI & Motion | GSAP + Lenis smooth scroll, Radix UI Dialog, Sonner toasts, Lucide icons |
+| Design System & UI | Tailwind CSS v4 (60% Warm Ivory / 30% Carbon Charcoal / 10% Burnt Vermilion `#D94E1F` OKLCH tokens), `Syne` + `DM Sans` + `JetBrains Mono` + `Hind Siliguri`, Lucide icons, Sonner toasts, GSAP + ScrollTrigger + Lenis |
 | Charts | Recharts (Admin Business Analytics) |
 | Languages | next-intl v4 (English & Bangla) |
 | Maps & Routing | Leaflet + OpenStreetMap (Nominatim search/reverse, OSRM polylines) |

@@ -77,21 +77,21 @@ export default async function CheckoutPage({
       fromName: row.booking.fromName,
       toName: row.booking.toName,
       distanceKm: row.booking.distanceKm,
+      tripType: row.booking.tripType,
+      tripDays: row.booking.tripDays,
       routeName: row.routeName,
     });
 
     return (
-      <div className="mx-auto max-w-6xl space-y-8 px-5 py-10 sm:px-8 sm:py-12">
+      <div className="mx-auto max-w-7xl space-y-8 px-6 py-10 lg:px-8 lg:py-12">
         <div className="space-y-1.5">
-          <p className="font-mono text-xs font-bold uppercase tracking-wider text-primary">
+          <p className="font-mono text-xs font-semibold text-primary-text">
             {row.booking.code}
           </p>
           <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
             {t("title")}
           </h1>
-          <p className="text-sm text-ink-muted">
-            {t("subtitle")}
-          </p>
+          <p className="text-sm text-ink-muted">{t("subtitle")}</p>
         </div>
 
         <DummyPaymentGateway
@@ -130,7 +130,7 @@ export default async function CheckoutPage({
     : 300000;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-5 py-10 sm:px-8 sm:py-12">
+    <div className="mx-auto max-w-7xl space-y-8 px-6 py-10 lg:px-8 lg:py-12">
       <div className="space-y-1.5">
         <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
           {t("title")}
@@ -145,10 +145,10 @@ export default async function CheckoutPage({
         carName={car ? getLocalized(car.name, appLocale) : "Sedan"}
         driverName={car?.driver?.name}
         driverPhone={car?.driver?.phone}
-        routeName={`Dhaka → Pakundia (${distanceKm} km • Excl. tolls)`}
+        routeName={`Dhaka to Pakundia (${distanceKm} km, excl. tolls)`}
         modeLabel={tSearch("withDriver")}
         pickupSummary={toLocaleDigits(
-          `${query.date ?? "2026-12-21"} • ${query.time ?? "09:00"}`,
+          `${query.date ?? "2026-12-21"}, ${query.time ?? "09:00"}`,
           appLocale
         )}
         pricePaisa={pricePaisa}

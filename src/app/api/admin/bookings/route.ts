@@ -91,6 +91,8 @@ export async function GET() {
         fromName: r.booking.fromName,
         toName: r.booking.toName,
         distanceKm: r.booking.distanceKm,
+        tripType: r.booking.tripType,
+        tripDays: r.booking.tripDays,
         routeName: r.routeName,
       }),
     })),

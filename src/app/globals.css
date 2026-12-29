@@ -1,44 +1,120 @@
+/* RT RENTAL · 60-30-10 Signature Palette: 60% Warm Alabaster Ivory (#F6F3ED / #FDFCFA) · 30% Warm Carbon Charcoal (#171614 / #22201D) · 10% Unique Burnt Vermilion Orange (#D94E1F) */
+
 @import "tailwindcss";
 
+:root {
+  color-scheme: light;
+
+  /* 60% — Unique White (Warm Alabaster Ivory & Porcelain Pearl ladder) */
+  --paper-canvas: oklch(96.6% 0.008 82);
+  --paper-surface: oklch(99.3% 0.004 82);
+  --paper-well: oklch(93.8% 0.011 80);
+  --paper-tint: oklch(90.2% 0.013 78);
+
+  --rule-subtle: oklch(87.5% 0.012 78);
+  --rule-strong: oklch(78% 0.015 76);
+
+  /* 30% — Warm Architectural Charcoal (Ink & Contrast Surfaces) */
+  --ink-primary: oklch(19.5% 0.009 65);
+  --ink-secondary: oklch(43% 0.011 68);
+  --ink-muted: oklch(54.5% 0.011 70);
+
+  /* 10% — Unique Burnt Vermilion / Papaya Orange (#D94E1F, 4.75:1+ with porcelain ink) */
+  --signal-orange: oklch(58.5% 0.19 35);
+  --signal-orange-hover: oklch(52.5% 0.186 33);
+  --signal-orange-text: oklch(49% 0.175 33);
+  --signal-orange-soft: oklch(94.6% 0.026 42);
+  --signal-orange-ink: oklch(99.5% 0.003 82);
+
+  /* Harmonized Warm Semantic Emerald & Burnished Amber */
+  --signal-emerald: oklch(47% 0.105 170);
+  --signal-emerald-hover: oklch(41% 0.105 170);
+  --signal-emerald-soft: oklch(94.8% 0.02 168);
+
+  --signal-amber: oklch(56% 0.14 68);
+  --signal-amber-soft: oklch(95.2% 0.03 78);
+
+  /* 30% — Warm Carbon Charcoal Structural Bands (Hero, Simulator, Lock Card, Footer) */
+  --band-charcoal: oklch(19.5% 0.009 65);
+  --band-charcoal-surface: oklch(24.5% 0.01 65);
+  --band-charcoal-rule: oklch(31.5% 0.011 65);
+  --band-charcoal-ink: oklch(96.8% 0.006 82);
+  --band-charcoal-muted: oklch(73.5% 0.01 74);
+
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-subtle: 0 1px 2px oklch(19.5% 0.009 65 / 0.05), 0 4px 14px -6px oklch(19.5% 0.009 65 / 0.08);
+  --shadow-elevated: 0 12px 34px -14px oklch(19.5% 0.009 65 / 0.18);
+}
+
 @theme inline {
-  --color-primary: #d94426;
-  --color-primary-hover: #bf371b;
-  --color-primary-soft: #fdf0ed;
-  --color-secondary: #0e7c6b;
-  --color-secondary-hover: #0a6355;
-  --color-secondary-soft: #e9f5f2;
-  --color-accent: #eab308;
-  --color-accent-soft: #fef9e7;
-  --color-ink: #14171c;
-  --color-ink-muted: #58606e;
-  --color-ink-subtle: #828a97;
-  --color-canvas: #f6f4ef;
-  --color-surface: #ffffff;
-  --color-surface-warm: #efece5;
-  --color-surface-tint: #e6e2d9;
-  --color-border-warm: #e4e0d7;
-  --color-border-strong: #cfc9bc;
+  --color-canvas: var(--paper-canvas);
+  --color-surface: var(--paper-surface);
+  --color-surface-warm: var(--paper-well);
+  --color-surface-tint: var(--paper-tint);
 
-  --font-sans: var(--font-jakarta), var(--font-hind-siliguri), "Plus Jakarta Sans", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+  --color-border-warm: var(--rule-subtle);
+  --color-border-strong: var(--rule-strong);
 
-  --shadow-tactile-xs: 0 1px 2px rgba(20, 23, 28, 0.04);
-  --shadow-tactile-sm: 0 1px 2px rgba(20, 23, 28, 0.04), 0 4px 12px -6px rgba(20, 23, 28, 0.06);
-  --shadow-tactile: 0 2px 6px rgba(20, 23, 28, 0.05), 0 14px 28px -12px rgba(20, 23, 28, 0.11);
-  --shadow-tactile-lg: 0 6px 16px rgba(20, 23, 28, 0.06), 0 24px 44px -16px rgba(20, 23, 28, 0.14);
+  --color-ink: var(--ink-primary);
+  --color-ink-muted: var(--ink-secondary);
+  --color-ink-subtle: var(--ink-muted);
+
+  --color-primary: var(--signal-orange);
+  --color-primary-hover: var(--signal-orange-hover);
+  --color-primary-text: var(--signal-orange-text);
+  --color-primary-soft: var(--signal-orange-soft);
+  --color-primary-ink: var(--signal-orange-ink);
+
+  --color-secondary: var(--signal-emerald);
+  --color-secondary-hover: var(--signal-emerald-hover);
+  --color-secondary-soft: var(--signal-emerald-soft);
+
+  --color-accent: var(--signal-amber);
+  --color-accent-soft: var(--signal-amber-soft);
+
+  --color-charcoal: var(--band-charcoal);
+  --color-charcoal-surface: var(--band-charcoal-surface);
+  --color-charcoal-rule: var(--band-charcoal-rule);
+  --color-charcoal-ink: var(--band-charcoal-ink);
+  --color-charcoal-muted: var(--band-charcoal-muted);
+
+  --font-sans: var(--font-dm-sans), var(--font-hind-siliguri), system-ui, sans-serif;
+  --font-display: var(--font-syne), var(--font-hind-siliguri), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
   html {
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+    background-color: var(--paper-canvas);
+    color: var(--ink-primary);
     -webkit-tap-highlight-color: transparent;
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
+    scroll-padding-top: 100px;
+    overflow-x: clip;
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+
+  .lenis.lenis-stopped {
+    overflow: clip;
   }
 
   body {
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+    background-color: var(--paper-canvas);
+    color: var(--ink-primary);
     font-family: var(--font-sans);
+    font-synthesis: none;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -46,32 +122,119 @@
   }
 
   ::selection {
-    background-color: #f9d8cf;
-    color: #14171c;
+    background-color: var(--signal-orange-soft);
+    color: var(--ink-primary);
+  }
+
+  input,
+  textarea,
+  select {
+    caret-color: var(--signal-orange);
+  }
+
+  /* Instant, accessible focus rings (Hallmark Floor #6) */
+  :focus-visible {
+    outline: 2px solid var(--signal-orange);
+    outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    overflow-wrap: break-word;
+    min-width: 0;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 }
 
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+/* Surface ladder: clean cards with tactile GPU-only motion */
+.exec-panel {
+  background-color: var(--paper-surface);
+  border: 1px solid var(--rule-subtle);
+}
+
+.exec-panel-elevated {
+  background-color: var(--paper-surface);
+  border: 1px solid var(--rule-subtle);
+  box-shadow: 0 22px 54px -20px oklch(19.5% 0.009 65 / 0.24), 0 2px 8px -2px oklch(19.5% 0.009 65 / 0.08);
+}
+
 .tactile-card {
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border-warm);
-  box-shadow: var(--shadow-tactile-xs);
+  background-color: var(--paper-surface);
+  border: 1px solid var(--rule-subtle);
   transition:
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 180ms ease;
+    transform 240ms var(--ease-out-expo),
+    border-color 220ms var(--ease-out-expo),
+    box-shadow 260ms var(--ease-out-expo);
 }
 
 .tactile-card-interactive:hover {
-  transform: translateY(-2px);
-  border-color: var(--color-border-strong);
-  box-shadow: var(--shadow-tactile);
+  transform: translateY(-4px);
+  border-color: var(--rule-strong);
+  box-shadow: 0 18px 38px -18px oklch(19.5% 0.009 65 / 0.16);
 }
 
-/* Zero-JS LCP-safe subtle settle animation */
+.car-image-zoom {
+  transition: transform 520ms var(--ease-out-expo);
+  will-change: transform;
+}
+
+.group:hover .car-image-zoom {
+  transform: scale(1.055);
+}
+
+/* Interactive Range Slider (4-Mode Fare Simulator) */
+input[type="range"].rt-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--band-charcoal-rule);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].rt-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--signal-orange);
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 10px oklch(0% 0 0 / 0.35);
+  transition: transform 160ms var(--ease-out-expo);
+}
+
+input[type="range"].rt-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.14);
+}
+
+input[type="range"].rt-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--signal-orange);
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 10px oklch(0% 0 0 / 0.35);
+}
+
+/* Single restrained entrance curve */
 @keyframes settle-in {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -80,37 +243,32 @@
 }
 
 .animate-settle {
-  animation: settle-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: settle-in 380ms var(--ease-out-expo) both;
 }
 
 .animate-settle-delay-1 {
-  animation: settle-in 520ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
+  animation: settle-in 420ms var(--ease-out-expo) 60ms both;
 }
 
-.animate-settle-delay-2 {
-  animation: settle-in 560ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
-}
-
-/* Scroll reveal driven by tiny IntersectionObserver */
 .reveal-pending {
   opacity: 0;
-  transform: translateY(14px);
+  transform: translateY(10px);
 }
 
 .reveal-visible {
   opacity: 1;
   transform: translateY(0);
   transition:
-    opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 420ms var(--ease-out-expo),
+    transform 420ms var(--ease-out-expo);
 }
 
 .shimmer-skeleton {
   background: linear-gradient(
     90deg,
-    var(--color-surface-warm) 25%,
-    var(--color-surface-tint) 50%,
-    var(--color-surface-warm) 75%
+    var(--paper-well) 25%,
+    var(--paper-tint) 50%,
+    var(--paper-well) 75%
   );
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite linear;
@@ -131,9 +289,10 @@
   }
   .tactile-card,
   .tactile-card-interactive:hover,
+  .car-image-zoom,
+  .group:hover .car-image-zoom,
   .animate-settle,
   .animate-settle-delay-1,
-  .animate-settle-delay-2,
   .reveal-pending,
   .reveal-visible {
     animation: none !important;

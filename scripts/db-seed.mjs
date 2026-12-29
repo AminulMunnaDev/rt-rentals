@@ -135,6 +135,7 @@ const SEED_CARS = [
     modes: ["with_driver"],
     perKmPaisa: 2800,
     minFarePaisa: 120000,
+    bodyRentPaisa: 250000,
     accentBadge: { en: "Best Value", bn: "সেরা ভ্যালু" },
   },
   {
@@ -151,6 +152,7 @@ const SEED_CARS = [
     modes: ["with_driver"],
     perKmPaisa: 3400,
     minFarePaisa: 150000,
+    bodyRentPaisa: 300000,
     accentBadge: { en: "Comfort Ride", bn: "আরামদায়ক যাত্রা" },
   },
   {
@@ -167,6 +169,7 @@ const SEED_CARS = [
     modes: ["with_driver"],
     perKmPaisa: 3800,
     minFarePaisa: 180000,
+    bodyRentPaisa: 350000,
     accentBadge: { en: "Family Choice", bn: "পরিবারের পছন্দ" },
   },
   {
@@ -183,6 +186,7 @@ const SEED_CARS = [
     modes: ["with_driver"],
     perKmPaisa: 5200,
     minFarePaisa: 250000,
+    bodyRentPaisa: 550000,
     accentBadge: { en: "VIP Comfort", bn: "ভিআইপি কমফোর্ট" },
   },
 ];
@@ -222,12 +226,13 @@ async function main() {
     for (const car of SEED_CARS) {
       const driverId = driverIdByCarSlug.get(car.slug) ?? null;
       await client.query(
-        `INSERT INTO cars (slug, name, type, type_label, plate, seats, luggage, transmission, fuel_type, images, modes, per_km_paisa, min_fare_paisa, driver_id, accent_badge, active)
-         VALUES ($1, $2::jsonb, $3::car_type, $4::jsonb, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb, $11::text[], $12, $13, $14, $15::jsonb, true)
+        `INSERT INTO cars (slug, name, type, type_label, plate, seats, luggage, transmission, fuel_type, images, modes, per_km_paisa, min_fare_paisa, body_rent_paisa, driver_id, accent_badge, active)
+         VALUES ($1, $2::jsonb, $3::car_type, $4::jsonb, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb, $11::text[], $12, $13, $14, $15, $16::jsonb, true)
          ON CONFLICT (slug) DO UPDATE SET
            modes = EXCLUDED.modes,
            per_km_paisa = EXCLUDED.per_km_paisa,
            min_fare_paisa = EXCLUDED.min_fare_paisa,
+           body_rent_paisa = EXCLUDED.body_rent_paisa,
            driver_id = COALESCE(cars.driver_id, EXCLUDED.driver_id)`,
         [
           car.slug,
@@ -243,6 +248,7 @@ async function main() {
           car.modes,
           car.perKmPaisa,
           car.minFarePaisa,
+          car.bodyRentPaisa,
           driverId,
           JSON.stringify(car.accentBadge),
         ]

@@ -10,8 +10,8 @@ export default async function NotFoundPage() {
   return (
     <div className="mx-auto max-w-lg px-4 py-16 sm:px-6 sm:py-24">
       <Card className="p-8 text-center">
-        <span className="mx-auto mb-4 inline-flex h-16 w-16 items-center justify-center rounded-3xl bg-primary-soft text-primary">
-          <Compass className="h-8 w-8" aria-hidden="true" />
+        <span className="mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+          <Compass className="h-7 w-7" aria-hidden="true" />
         </span>
         <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
           {t("notFoundTitle")}

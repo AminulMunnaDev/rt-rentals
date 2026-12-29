@@ -1,21 +1,21 @@
 {
   "brand": {
-    "name": "RT Rentals",
-    "tagline": "Chauffeur-driven car rentals across Bangladesh",
-    "badge": "Per-KM Transparent Fares"
+    "name": "RT RENTAL",
+    "tagline": "Your Journey, Our Responsibility",
+    "badge": "Chauffeur-Driven Fleet"
   },
   "nav": {
     "home": "Home",
-    "cars": "Browse Cars",
-    "routes": "Popular Routes",
+    "cars": "Fleet",
+    "routes": "Locations",
     "terms": "Trip Terms",
     "privacy": "Privacy Policy",
     "refundPolicy": "Refund Policy",
     "paymentDemo": "Payment Demo",
     "admin": "Admin",
     "myBookings": "My Bookings",
-    "login": "Sign In",
-    "bookNow": "Find a Car",
+    "login": "Sign in",
+    "bookNow": "Book Now",
     "switchLanguage": "বাংলা"
   },
   "hero": {

@@ -41,6 +41,7 @@ export interface AdminCarRow {
   modes: string[];
   perKmPaisa: number;
   minFarePaisa: number;
+  bodyRentPaisa: number;
   driverId: string | null;
   images: string[];
   active: boolean;
@@ -150,6 +151,12 @@ const CAR_IMAGE_PRESETS = [
   { label: "SUV Studio", value: "/images/car-suv.jpg" },
 ];
 
+const INPUT_CLASS =
+  "h-11 w-full rounded-lg border border-border-warm bg-surface px-3.5 text-sm font-medium text-ink placeholder:text-ink-subtle focus:border-primary focus:outline-none";
+
+const SELECT_CLASS =
+  "h-11 w-full cursor-pointer rounded-lg border border-border-warm bg-surface px-3 text-sm font-medium text-ink focus:border-primary focus:outline-none";
+
 export function AdminConsole({
   user,
   initialCars,
@@ -180,35 +187,46 @@ export function AdminConsole({
   const [uploadingPhoto, setUploadingPhoto] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
 
-  // Form states
+  // Car form states
   const [carNameEn, setCarNameEn] = React.useState("");
   const [carNameBn, setCarNameBn] = React.useState("");
-  const [carType, setCarType] = React.useState<"sedan" | "crossover" | "mpv" | "suv">("sedan");
+  const [carType, setCarType] = React.useState<
+    "sedan" | "crossover" | "mpv" | "suv"
+  >("sedan");
   const [carPlate, setCarPlate] = React.useState("");
   const [carSeats, setCarSeats] = React.useState("4");
   const [carPerKmTaka, setCarPerKmTaka] = React.useState("28");
+  const [carBodyRentTaka, setCarBodyRentTaka] = React.useState("2500");
   const [carMinFareTaka, setCarMinFareTaka] = React.useState("1200");
   const [carImage, setCarImage] = React.useState("/images/car-sedan.jpg");
-  const [carDriverMode, setCarDriverMode] = React.useState<"new" | "existing">("new");
+  const [carDriverMode, setCarDriverMode] = React.useState<"new" | "existing">(
+    "new"
+  );
   const [carDriverId, setCarDriverId] = React.useState("");
   const [carDriverName, setCarDriverName] = React.useState("");
   const [carDriverPhone, setCarDriverPhone] = React.useState("");
   const [carDriverLicence, setCarDriverLicence] = React.useState("");
 
+  // Route & pricing form states
   const [routeNameEn, setRouteNameEn] = React.useState("");
   const [routeNameBn, setRouteNameBn] = React.useState("");
   const [routeDuration, setRouteDuration] = React.useState("360");
   const [routeBaseTaka, setRouteBaseTaka] = React.useState("5500");
 
-  const [selectedRouteId, setSelectedRouteId] = React.useState(initialRoutes[0]?.id ?? "");
-  const [priceCarType, setPriceCarType] = React.useState<"sedan" | "crossover" | "mpv" | "suv">("sedan");
-  const [priceMode, setPriceMode] = React.useState<"with_driver" | "self_drive">("with_driver");
+  const [selectedRouteId, setSelectedRouteId] = React.useState(
+    initialRoutes[0]?.id ?? ""
+  );
+  const [priceCarType, setPriceCarType] = React.useState<
+    "sedan" | "crossover" | "mpv" | "suv"
+  >("sedan");
   const [priceTaka, setPriceTaka] = React.useState("4500");
 
+  // Driver form states
   const [driverName, setDriverName] = React.useState("");
   const [driverPhone, setDriverPhone] = React.useState("");
   const [driverLicence, setDriverLicence] = React.useState("");
 
+  // Staff form states
   const [staffName, setStaffName] = React.useState("");
   const [staffPhone, setStaffPhone] = React.useState("");
   const [staffRole, setStaffRole] = React.useState<"staff" | "admin">("staff");
@@ -249,17 +267,17 @@ export function AdminConsole({
       const data = await res.json();
       await refreshAll();
       toast.success(
-        `Synced live state (${data.expiredCount ?? 0} overdue holds released).`
+        `Synced live state (${data.expiredCount ?? 0} overdue holds released)`
       );
     } else {
       await refreshAll();
-      toast.success("Refreshed live PostgreSQL state.");
+      toast.success("Refreshed live PostgreSQL state");
     }
   }
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    toast.success("Signed out.");
+    toast.success("Signed out");
     router.push("/login");
     router.refresh();
   }
@@ -298,7 +316,7 @@ export function AdminConsole({
         return;
       }
       setCarImage(data.url);
-      toast.success("Car photo uploaded and ready to save.");
+      toast.success("Car photo uploaded");
     } finally {
       setUploadingPhoto(false);
     }
@@ -318,6 +336,7 @@ export function AdminConsole({
           plate: carPlate,
           seats: Number(carSeats),
           perKmTaka: Number(carPerKmTaka),
+          bodyRentTaka: Number(carBodyRentTaka),
           minFareTaka: Number(carMinFareTaka),
           image: carImage,
           driverMode: carDriverMode,
@@ -343,7 +362,7 @@ export function AdminConsole({
       setCarDriverPhone("");
       setCarDriverLicence("");
       await refreshAll();
-      toast.success("Car and dedicated driver saved to PostgreSQL.");
+      toast.success("Car and dedicated driver saved");
     } finally {
       setBusy(false);
     }
@@ -362,7 +381,7 @@ export function AdminConsole({
       return;
     }
     await refreshAll();
-    toast.success("Car driver updated.");
+    toast.success("Car driver updated");
   }
 
   async function handleToggleCar(id: string, active: boolean) {
@@ -373,17 +392,32 @@ export function AdminConsole({
     });
     if (res.ok) {
       await refreshAll();
-      toast.success("Car availability updated.");
+      toast.success("Car availability updated");
     }
   }
 
-  async function handleUpdateCarRate(id: string, currentPerKmPaisa: number) {
-    const input = window.prompt(
-      "Enter new rate per km (BDT, without tolls):",
+  async function handleUpdateCarRate(
+    id: string,
+    currentPerKmPaisa: number,
+    currentBodyRentPaisa: number
+  ) {
+    const bodyInput = window.prompt(
+      "Enter daily car body rent (BDT/day):",
+      String(Math.round(currentBodyRentPaisa / 100))
+    );
+    if (!bodyInput) return;
+    const bodyRentTaka = Number(bodyInput);
+    if (!Number.isFinite(bodyRentTaka) || bodyRentTaka < 500) {
+      toast.error("Please enter a valid daily body rent (minimum ৳500).");
+      return;
+    }
+
+    const kmInput = window.prompt(
+      "Enter per-km distance rate (BDT/km, without tolls):",
       String(Math.round(currentPerKmPaisa / 100))
     );
-    if (!input) return;
-    const perKmTaka = Number(input);
+    if (!kmInput) return;
+    const perKmTaka = Number(kmInput);
     if (!Number.isFinite(perKmTaka) || perKmTaka < 10) {
       toast.error("Please enter a valid BDT rate per km (minimum 10).");
       return;
@@ -391,11 +425,13 @@ export function AdminConsole({
     const res = await fetch("/api/admin/cars", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, perKmTaka }),
+      body: JSON.stringify({ id, perKmTaka, bodyRentTaka }),
     });
     if (res.ok) {
       await refreshAll();
-      toast.success(`Updated rate to ৳${perKmTaka}/km.`);
+      toast.success(
+        `Updated rates: Body ৳${bodyRentTaka}/day, ৳${perKmTaka}/km`
+      );
     }
   }
 
@@ -403,7 +439,7 @@ export function AdminConsole({
     const res = await fetch(`/api/admin/cars?id=${id}`, { method: "DELETE" });
     if (res.ok) {
       await refreshAll();
-      toast.success("Car removed.");
+      toast.success("Car removed");
     }
   }
 
@@ -429,7 +465,7 @@ export function AdminConsole({
       setRouteNameEn("");
       setRouteNameBn("");
       await refreshAll();
-      toast.success("Route & default fixed prices saved.");
+      toast.success("Route saved");
     } finally {
       setBusy(false);
     }
@@ -446,7 +482,7 @@ export function AdminConsole({
         body: JSON.stringify({
           routeId: selectedRouteId,
           carType: priceCarType,
-          mode: priceMode,
+          mode: "with_driver",
           priceTaka: Number(priceTaka),
         }),
       });
@@ -456,7 +492,7 @@ export function AdminConsole({
         return;
       }
       await refreshAll();
-      toast.success("Fixed trip fare updated.");
+      toast.success("Fixed trip fare updated");
     } finally {
       setBusy(false);
     }
@@ -484,7 +520,7 @@ export function AdminConsole({
       setDriverPhone("");
       setDriverLicence("");
       await refreshAll();
-      toast.success("Driver added.");
+      toast.success("Driver added");
     } finally {
       setBusy(false);
     }
@@ -498,7 +534,7 @@ export function AdminConsole({
     });
     if (res.ok) {
       await refreshAll();
-      toast.success("Driver status updated.");
+      toast.success("Driver status updated");
     }
   }
 
@@ -523,7 +559,7 @@ export function AdminConsole({
       setStaffName("");
       setStaffPhone("");
       await refreshAll();
-      toast.success("Team member saved.");
+      toast.success("Team member saved");
     } finally {
       setBusy(false);
     }
@@ -541,10 +577,12 @@ export function AdminConsole({
       return;
     }
     await refreshAll();
-    toast.success("Staff access revoked.");
+    toast.success("Staff access revoked");
   }
 
-  const pendingRefundsCount = refunds.filter((r) => r.status === "requested").length;
+  const pendingRefundsCount = refunds.filter(
+    (r) => r.status === "requested"
+  ).length;
 
   const filteredBookings = bookings.filter((b) => {
     const matchesStatus =
@@ -560,6 +598,7 @@ export function AdminConsole({
       b.routeName.en.toLowerCase().includes(q);
     return matchesStatus && matchesQuery;
   });
+
   const filteredCars = cars.filter(
     (c) =>
       !q ||
@@ -568,8 +607,7 @@ export function AdminConsole({
       c.type.includes(q)
   );
   const filteredRoutes = routes.filter(
-    (r) =>
-      !q || r.name.en.toLowerCase().includes(q) || r.name.bn.includes(q)
+    (r) => !q || r.name.en.toLowerCase().includes(q) || r.name.bn.includes(q)
   );
   const filteredDrivers = drivers.filter(
     (d) =>
@@ -594,9 +632,27 @@ export function AdminConsole({
       highlight: pendingRefundsCount > 0,
       icon: CalendarCheck2,
     },
-    { id: "cars" as const, label: "Fleet & Cars", count: cars.length, highlight: false, icon: CarFront },
-    { id: "drivers" as const, label: "Drivers", count: drivers.length, highlight: false, icon: Users },
-    { id: "routes" as const, label: "Routes", count: routes.length, highlight: false, icon: MapPin },
+    {
+      id: "cars" as const,
+      label: "Fleet & Cars",
+      count: cars.length,
+      highlight: false,
+      icon: CarFront,
+    },
+    {
+      id: "drivers" as const,
+      label: "Drivers",
+      count: drivers.length,
+      highlight: false,
+      icon: Users,
+    },
+    {
+      id: "routes" as const,
+      label: "Routes",
+      count: routes.length,
+      highlight: false,
+      icon: MapPin,
+    },
     ...(isAdmin
       ? [
           {
@@ -610,7 +666,11 @@ export function AdminConsole({
       : []),
   ];
 
-  const bookingFilterTabs: { id: BookingStatusFilter; label: string; count: number }[] = [
+  const bookingFilterTabs: {
+    id: BookingStatusFilter;
+    label: string;
+    count: number;
+  }[] = [
     { id: "all", label: "All", count: bookings.length },
     {
       id: "confirmed",
@@ -642,49 +702,45 @@ export function AdminConsole({
   ];
 
   return (
-    <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+    <div className="mx-auto max-w-7xl px-6 py-8 lg:px-8 lg:py-10">
       {/* Executive Workspace Header */}
-      <div className="mb-7 flex flex-col gap-4 rounded-2xl border border-border-warm bg-surface px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="exec-panel mb-6 flex flex-col gap-4 rounded-2xl px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="mb-1.5 flex flex-wrap items-center gap-2">
-            <Badge tone="secondary" className="whitespace-nowrap">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            <Badge tone="secondary">
+              <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
               <span>
-                {user.role.toUpperCase()} • {user.phone}
+                {user.role.toUpperCase()} ({user.phone})
               </span>
             </Badge>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border-warm bg-canvas px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
-              <span className="h-1.5 w-1.5 rounded-full bg-secondary" />
-              Chauffeur Fleet Console
+            <span className="rounded-md bg-surface-warm px-2.5 py-1 text-xs font-medium text-ink-muted">
+              Chauffeur fleet console
             </span>
           </div>
           <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">
-            RT Fleet Operations
+            RT RENTAL Operations
           </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={handleRunCleanup} className="px-3.5">
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Sync &amp; Release Holds</span>
+          <Button variant="outline" size="sm" onClick={handleRunCleanup}>
+            <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+            <span>Sync &amp; release holds</span>
           </Button>
-          <Button variant="ghost" size="sm" onClick={handleLogout} className="px-3.5">
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+          <Button variant="ghost" size="sm" onClick={handleLogout}>
+            <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
             <span>Sign out</span>
           </Button>
         </div>
       </div>
 
       {/* Sidebar + Main Workspace Grid */}
-      <div className="grid gap-6 lg:grid-cols-12 lg:gap-7">
-        {/* Executive Sidebar Rail */}
+      <div className="grid gap-6 lg:grid-cols-12">
         <aside className="lg:col-span-3">
-          <Card className="rounded-2xl p-3 shadow-none lg:sticky lg:top-24">
-            <div className="mb-2 hidden px-3 pt-1.5 lg:block">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-ink-subtle">
-                Workspace
-              </p>
-            </div>
+          <Card className="p-3 lg:sticky lg:top-24">
+            <p className="mb-2 hidden px-3 pt-1 text-xs font-medium text-ink-subtle lg:block">
+              Workspace
+            </p>
             <div className="flex gap-1.5 overflow-x-auto lg:flex-col lg:gap-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -698,25 +754,25 @@ export function AdminConsole({
                       setSearchTerm("");
                     }}
                     className={cn(
-                      "flex h-11 shrink-0 items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-semibold transition-all cursor-pointer",
+                      "flex h-10 shrink-0 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-150",
                       active
-                        ? "bg-ink text-white"
+                        ? "bg-charcoal font-semibold text-charcoal-ink"
                         : "text-ink-muted hover:bg-surface-warm hover:text-ink"
                     )}
                   >
                     <span className="flex items-center gap-2.5 whitespace-nowrap">
-                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
                       <span>{item.label}</span>
                     </span>
                     {typeof item.count === "number" && (
                       <span
                         className={cn(
-                          "rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums",
+                          "rounded-md px-1.5 py-0.5 text-xs tabular-nums",
                           active
-                            ? "bg-white/15 text-white"
+                            ? "bg-charcoal-surface text-charcoal-ink"
                             : item.highlight
-                            ? "bg-primary text-white"
-                            : "bg-surface-warm text-ink-muted"
+                            ? "bg-primary-soft text-primary-text"
+                            : "bg-surface-warm text-ink-subtle"
                         )}
                       >
                         {item.count}
@@ -728,39 +784,38 @@ export function AdminConsole({
             </div>
 
             {pendingRefundsCount > 0 && (
-              <div className="mt-3 hidden rounded-xl border border-primary/20 bg-primary-soft/60 p-3 text-xs lg:block">
-                <p className="font-bold text-primary">
-                  {pendingRefundsCount} Refund Request
+              <div className="mt-3 hidden rounded-xl bg-primary-soft p-3 text-xs lg:block">
+                <p className="font-semibold text-primary-text">
+                  {pendingRefundsCount} refund request
                   {pendingRefundsCount > 1 ? "s" : ""}
                 </p>
-                <p className="mt-0.5 text-[11px] text-ink-muted">
-                  Review inside Bookings tab.
+                <p className="mt-0.5 text-ink-muted">
+                  Review inside the Bookings tab.
                 </p>
               </div>
             )}
           </Card>
         </aside>
 
-        {/* Main Workspace Column */}
         <div className="space-y-5 lg:col-span-9">
-          {/* Live Search Bar */}
           {tab !== "analytics" && tab !== "staff" && (
             <div className="relative">
               <Search
-                className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle"
+                strokeWidth={1.5}
                 aria-hidden="true"
               />
               <input
                 type="search"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder={`Search ${tab}...`}
-                className="h-12 w-full rounded-2xl border border-border-warm bg-surface pl-11 pr-4 text-sm font-medium text-ink shadow-xs focus:border-primary focus:outline-none"
+                placeholder={`Search ${tab}`}
+                className="h-11 w-full rounded-xl border border-border-warm bg-surface pl-10 pr-4 text-sm font-medium text-ink placeholder:text-ink-subtle focus:border-primary focus:outline-none"
               />
             </div>
           )}
 
-          {/* BUSINESS ANALYTICS & CHARTS */}
+          {/* BUSINESS CHARTS */}
           {tab === "analytics" && (
             <AdminAnalyticsView liveAnalytics={analytics} />
           )}
@@ -771,21 +826,23 @@ export function AdminConsole({
               {refunds.length > 0 && (
                 <Card className="p-5">
                   <h2 className="mb-3 text-base font-bold text-ink">
-                    Refund Requests ({pendingRefundsCount} pending)
+                    Refund requests ({pendingRefundsCount} pending)
                   </h2>
                   <div className="space-y-2.5">
                     {refunds.map((rf) => (
                       <div
                         key={rf.id}
-                        className="flex flex-col gap-3 rounded-2xl border border-border-warm bg-surface-warm/60 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                        className="flex flex-col gap-3 rounded-xl bg-surface-warm p-4 sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-xs font-bold text-ink">
+                            <span className="font-mono text-xs font-semibold text-ink">
                               {rf.paymentTranId}
                             </span>
                             <Badge
-                              tone={rf.status === "approved" ? "secondary" : "accent"}
+                              tone={
+                                rf.status === "approved" ? "secondary" : "accent"
+                              }
                             >
                               {rf.status.toUpperCase()}
                             </Badge>
@@ -793,7 +850,9 @@ export function AdminConsole({
                               {formatPaisa(rf.amountPaisa, locale)}
                             </span>
                           </div>
-                          <p className="mt-1 text-xs text-ink-muted">{rf.reason}</p>
+                          <p className="mt-1 text-xs text-ink-muted">
+                            {rf.reason}
+                          </p>
                         </div>
                         {isAdmin && rf.status === "requested" && (
                           <Button
@@ -802,11 +861,11 @@ export function AdminConsole({
                             onClick={() =>
                               handleBookingAction(
                                 { action: "approve_refund", refundId: rf.id },
-                                "Refund approved and booking cancelled."
+                                "Refund approved and booking cancelled"
                               )
                             }
                           >
-                            Approve Refund
+                            Approve refund
                           </Button>
                         )}
                       </div>
@@ -815,7 +874,7 @@ export function AdminConsole({
                 </Card>
               )}
 
-              {/* Booking Status Filter Pills */}
+              {/* Status Filter Pills */}
               <div className="flex flex-wrap items-center gap-2">
                 {bookingFilterTabs.map((item) => {
                   const active = bookingStatusFilter === item.id;
@@ -825,19 +884,17 @@ export function AdminConsole({
                       type="button"
                       onClick={() => setBookingStatusFilter(item.id)}
                       className={cn(
-                        "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors cursor-pointer",
+                        "inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg px-3.5 text-xs font-medium transition-colors duration-150",
                         active
-                          ? "border-ink bg-ink text-white"
-                          : "border-border-warm bg-surface text-ink-muted hover:border-border-strong hover:text-ink"
+                          ? "bg-charcoal font-semibold text-charcoal-ink"
+                          : "border border-border-warm bg-surface text-ink-muted hover:border-border-strong hover:text-ink"
                       )}
                     >
                       <span>{item.label}</span>
                       <span
                         className={cn(
-                          "rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
-                          active
-                            ? "bg-white/20 text-white"
-                            : "bg-surface-warm text-ink-muted"
+                          "tabular-nums",
+                          active ? "text-charcoal-muted" : "text-ink-subtle"
                         )}
                       >
                         {item.count}
@@ -848,50 +905,52 @@ export function AdminConsole({
               </div>
 
               {filteredBookings.length === 0 ? (
-                <Card className="rounded-2xl p-10 text-center text-sm text-ink-muted shadow-none">
+                <Card className="p-10 text-center text-sm text-ink-muted">
                   No bookings match this filter.
                 </Card>
               ) : (
-                <div className="divide-y divide-border-warm overflow-hidden rounded-2xl border border-border-warm bg-surface">
+                <div className="exec-panel divide-y divide-border-warm overflow-hidden rounded-2xl">
                   {filteredBookings.map((b) => {
-                    const assignedDriver = drivers.find((d) => d.id === b.driverId);
+                    const assignedDriver = drivers.find(
+                      (d) => d.id === b.driverId
+                    );
                     return (
                       <div
                         key={b.id}
-                        className="flex flex-col gap-4 p-5 transition-colors hover:bg-canvas/60 xl:flex-row xl:items-center xl:justify-between"
+                        className="flex flex-col gap-4 p-5 transition-colors duration-150 hover:bg-canvas/70 xl:flex-row xl:items-center xl:justify-between"
                       >
                         <div className="min-w-0 flex-1 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-xs font-bold text-ink">
+                            <span className="font-mono text-xs font-semibold text-ink">
                               {b.code}
                             </span>
                             <Badge
                               tone={
-                                b.status === "confirmed" || b.status === "completed"
+                                b.status === "confirmed" ||
+                                b.status === "completed"
                                   ? "secondary"
                                   : b.status === "pending_payment"
                                   ? "accent"
                                   : "primary"
                               }
-                              className="whitespace-nowrap"
                             >
                               {b.status.replace("_", " ").toUpperCase()}
                             </Badge>
                             {assignedDriver && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-surface-warm px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
-                                <UserCheck className="h-3 w-3 text-secondary" />
+                              <span className="inline-flex items-center gap-1.5 rounded-md bg-surface-warm px-2 py-0.5 text-xs text-ink-muted">
+                                <UserCheck className="h-3.5 w-3.5 text-secondary" strokeWidth={1.5} />
                                 <span>
-                                  {assignedDriver.name} • {assignedDriver.phone}
+                                  {assignedDriver.name} ({assignedDriver.phone})
                                 </span>
                               </span>
                             )}
                           </div>
 
                           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            <h3 className="text-sm font-bold text-ink sm:text-base">
+                            <h3 className="text-sm font-semibold text-ink sm:text-base">
                               {b.carName.en}
                             </h3>
-                            <span className="font-mono text-[11px] text-ink-subtle">
+                            <span className="font-mono text-xs text-ink-subtle">
                               {b.carPlate}
                             </span>
                           </div>
@@ -899,16 +958,17 @@ export function AdminConsole({
                           <p className="text-xs text-ink-muted">
                             <span className="font-semibold text-ink">
                               {b.routeName.en}
-                            </span>{" "}
-                            • {formatDhakaDateTime(b.startAt, "en")} BST • Customer:{" "}
-                            <span className="font-mono font-medium text-ink">
+                            </span>
+                            {", "}
+                            {formatDhakaDateTime(b.startAt, "en")} BST, Customer:{" "}
+                            <span className="font-mono text-ink">
                               {b.customerPhone}
                             </span>
                           </p>
                         </div>
 
-                        <div className="flex shrink-0 flex-wrap items-center gap-2.5 xl:justify-end">
-                          <span className="mr-1 text-base font-bold tabular-nums text-ink sm:text-lg">
+                        <div className="flex shrink-0 flex-wrap items-center gap-3 xl:justify-end">
+                          <span className="text-base font-bold tabular-nums text-ink sm:text-lg">
                             {formatPaisa(b.pricePaisa, locale)}
                           </span>
 
@@ -923,11 +983,11 @@ export function AdminConsole({
                                     bookingId: b.id,
                                     status: "ongoing",
                                   },
-                                  "Car handed over (ongoing)."
+                                  "Car handed over (ongoing)"
                                 )
                               }
                             >
-                              Start Trip
+                              Start trip
                             </Button>
                           )}
 
@@ -942,7 +1002,7 @@ export function AdminConsole({
                                     bookingId: b.id,
                                     status: "completed",
                                   },
-                                  "Trip marked completed."
+                                  "Trip marked completed"
                                 )
                               }
                             >
@@ -958,14 +1018,14 @@ export function AdminConsole({
             </div>
           )}
 
-          {/* CARS */}
+          {/* FLEET & CARS */}
           {tab === "cars" && (
             <div className="space-y-5">
               {isAdmin && (
-                <Card className="p-5">
+                <Card className="p-6">
                   <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-ink">
-                    <Plus className="h-4 w-4 text-primary" aria-hidden="true" />
-                    Add new vehicle
+                    <Plus className="h-4 w-4 text-primary-text" strokeWidth={1.5} aria-hidden="true" />
+                    <span>Add new vehicle</span>
                   </h2>
                   <form
                     onSubmit={handleAddCar}
@@ -976,20 +1036,20 @@ export function AdminConsole({
                       onChange={(e) => setCarNameEn(e.target.value)}
                       placeholder="Car name (English)"
                       required
-                      className="h-11 rounded-xl border border-border-warm bg-canvas px-3.5 text-sm font-medium text-ink focus:border-primary focus:outline-none"
+                      className={INPUT_CLASS}
                     />
                     <input
                       value={carNameBn}
                       onChange={(e) => setCarNameBn(e.target.value)}
                       placeholder="গাড়ির নাম (বাংলা)"
-                      className="h-11 rounded-xl border border-border-warm bg-canvas px-3.5 text-sm font-medium text-ink focus:border-primary focus:outline-none"
+                      className={INPUT_CLASS}
                     />
                     <input
                       value={carPlate}
                       onChange={(e) => setCarPlate(e.target.value)}
                       placeholder="Plate e.g. DHAKA METRO-GA 33-9901"
                       required
-                      className="h-11 rounded-xl border border-border-warm bg-canvas px-3.5 text-sm font-medium text-ink focus:border-primary focus:outline-none"
+                      className={INPUT_CLASS}
                     />
                     <select
                       value={carType}
@@ -998,7 +1058,7 @@ export function AdminConsole({
                           e.target.value as "sedan" | "crossover" | "mpv" | "suv"
                         )
                       }
-                      className="h-11 rounded-xl border border-border-warm bg-canvas px-3 text-sm font-semibold text-ink"
+                      className={SELECT_CLASS}
                     >
                       <option value="sedan">Sedan</option>
                       <option value="crossover">Crossover</option>
@@ -1013,7 +1073,7 @@ export function AdminConsole({
                       onChange={(e) => setCarSeats(e.target.value)}
                       placeholder="Seats"
                       required
-                      className="h-11 rounded-xl border border-border-warm bg-canvas px-3 text-sm font-medium text-ink"
+                      className={INPUT_CLASS}
                     />
                     <div className="flex items-center gap-2">
                       <select
@@ -1025,7 +1085,7 @@ export function AdminConsole({
                         onChange={(e) => {
                           if (e.target.value) setCarImage(e.target.value);
                         }}
-                        className="h-11 flex-1 rounded-xl border border-border-warm bg-canvas px-2.5 text-xs font-medium text-ink"
+                        className={SELECT_CLASS}
                       >
                         <option value="">Uploaded photo</option>
                         {CAR_IMAGE_PRESETS.map((p) => (
@@ -1034,8 +1094,8 @@ export function AdminConsole({
                           </option>
                         ))}
                       </select>
-                      <label className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-border-warm bg-surface px-3 text-xs font-semibold text-ink hover:border-primary/40">
-                        <Upload className="h-3.5 w-3.5 text-primary" />
+                      <label className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 text-xs font-semibold text-ink transition-colors duration-150 hover:bg-surface-warm">
+                        <Upload className="h-3.5 w-3.5 text-primary-text" strokeWidth={1.5} />
                         <span>{uploadingPhoto ? "..." : "Photo"}</span>
                         <input
                           type="file"
@@ -1050,13 +1110,23 @@ export function AdminConsole({
                     </div>
                     <input
                       type="number"
+                      min={500}
+                      max={100000}
+                      value={carBodyRentTaka}
+                      onChange={(e) => setCarBodyRentTaka(e.target.value)}
+                      placeholder="Body rent / day (BDT)"
+                      required
+                      className={INPUT_CLASS}
+                    />
+                    <input
+                      type="number"
                       min={10}
                       max={500}
                       value={carPerKmTaka}
                       onChange={(e) => setCarPerKmTaka(e.target.value)}
                       placeholder="Rate per km (BDT)"
                       required
-                      className="h-11 rounded-xl border border-border-warm bg-canvas px-3 text-sm font-medium text-ink"
+                      className={INPUT_CLASS}
                     />
                     <input
                       type="number"
@@ -1066,39 +1136,39 @@ export function AdminConsole({
                       onChange={(e) => setCarMinFareTaka(e.target.value)}
                       placeholder="Min fare (BDT)"
                       required
-                      className="h-11 rounded-xl border border-border-warm bg-canvas px-3 text-sm font-medium text-ink"
+                      className={INPUT_CLASS}
                     />
 
-                    {/* Dedicated Driver Assignment (1 driver = 1 car) */}
-                    <div className="rounded-2xl border border-border-warm bg-surface-warm/50 p-4 sm:col-span-2 lg:col-span-3">
+                    {/* Dedicated Driver Assignment */}
+                    <div className="rounded-xl bg-surface-warm p-4 sm:col-span-2 lg:col-span-3">
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-bold uppercase tracking-wider text-ink">
-                          Assigned Car Driver (Required)
+                        <span className="text-xs font-semibold text-ink">
+                          Assigned car driver (required)
                         </span>
-                        <div className="inline-flex rounded-xl border border-border-warm bg-surface p-0.5 text-xs font-semibold">
+                        <div className="inline-flex rounded-lg bg-surface p-1 text-xs font-medium">
                           <button
                             type="button"
                             onClick={() => setCarDriverMode("new")}
                             className={cn(
-                              "rounded-lg px-3 py-1 transition-colors cursor-pointer",
+                              "cursor-pointer rounded-md px-3 py-1 transition-colors duration-150",
                               carDriverMode === "new"
-                                ? "bg-ink text-white"
+                                ? "bg-charcoal font-semibold text-charcoal-ink"
                                 : "text-ink-muted hover:text-ink"
                             )}
                           >
-                            New Driver
+                            New driver
                           </button>
                           <button
                             type="button"
                             onClick={() => setCarDriverMode("existing")}
                             className={cn(
-                              "rounded-lg px-3 py-1 transition-colors cursor-pointer",
+                              "cursor-pointer rounded-md px-3 py-1 transition-colors duration-150",
                               carDriverMode === "existing"
-                                ? "bg-ink text-white"
+                                ? "bg-charcoal font-semibold text-charcoal-ink"
                                 : "text-ink-muted hover:text-ink"
                             )}
                           >
-                            Existing Unassigned
+                            Existing unassigned
                           </button>
                         </div>
                       </div>
@@ -1110,21 +1180,21 @@ export function AdminConsole({
                             onChange={(e) => setCarDriverName(e.target.value)}
                             placeholder="Driver full name"
                             required
-                            className="h-11 rounded-xl border border-border-warm bg-surface px-3.5 text-sm font-medium text-ink focus:border-primary focus:outline-none"
+                            className={INPUT_CLASS}
                           />
                           <input
                             value={carDriverPhone}
                             onChange={(e) => setCarDriverPhone(e.target.value)}
                             placeholder="Driver phone (017XXXXXXXX)"
                             required
-                            className="h-11 rounded-xl border border-border-warm bg-surface px-3.5 text-sm font-medium text-ink focus:border-primary focus:outline-none"
+                            className={INPUT_CLASS}
                           />
                           <input
                             value={carDriverLicence}
                             onChange={(e) => setCarDriverLicence(e.target.value)}
                             placeholder="Driving licence no"
                             required
-                            className="h-11 rounded-xl border border-border-warm bg-surface px-3.5 text-sm font-medium text-ink focus:border-primary focus:outline-none"
+                            className={INPUT_CLASS}
                           />
                         </div>
                       ) : (
@@ -1132,18 +1202,20 @@ export function AdminConsole({
                           value={carDriverId}
                           onChange={(e) => setCarDriverId(e.target.value)}
                           required
-                          className="h-11 w-full rounded-xl border border-border-warm bg-surface px-3 text-sm font-semibold text-ink"
+                          className={SELECT_CLASS}
                         >
-                          <option value="">Select an unassigned driver...</option>
+                          <option value="">Select an unassigned driver</option>
                           {drivers
                             .filter(
                               (d) =>
                                 d.active &&
-                                !cars.some((existingCar) => existingCar.driverId === d.id)
+                                !cars.some(
+                                  (existingCar) => existingCar.driverId === d.id
+                                )
                             )
                             .map((d) => (
                               <option key={d.id} value={d.id}>
-                                {d.name} • {d.phone} ({d.licenceNo})
+                                {d.name} ({d.phone}, {d.licenceNo})
                               </option>
                             ))}
                         </select>
@@ -1152,11 +1224,11 @@ export function AdminConsole({
 
                     <Button
                       type="submit"
-                      size="sm"
+                      size="md"
                       disabled={busy}
                       className="sm:col-span-2 lg:col-span-3"
                     >
-                      Save Car &amp; Driver
+                      Save car &amp; driver
                     </Button>
                   </form>
                 </Card>
@@ -1164,7 +1236,9 @@ export function AdminConsole({
 
               <div className="space-y-3">
                 {filteredCars.map((car) => {
-                  const assignedDriver = drivers.find((d) => d.id === car.driverId);
+                  const assignedDriver = drivers.find(
+                    (d) => d.id === car.driverId
+                  );
                   const availableDrivers = drivers.filter(
                     (d) =>
                       d.active &&
@@ -1176,32 +1250,39 @@ export function AdminConsole({
                       key={car.id}
                       className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between"
                     >
-                      <div className="flex items-center gap-3.5">
+                      <div className="flex items-center gap-4">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={car.images[0] ?? "/images/car-sedan.jpg"}
                           alt={car.name.en}
                           width={96}
                           height={64}
-                          className="h-16 w-24 shrink-0 rounded-2xl bg-surface-warm object-cover"
+                          className="h-16 w-24 shrink-0 rounded-xl bg-surface-warm object-cover"
                         />
                         <div>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <h3 className="font-bold text-ink">{car.name.en}</h3>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-semibold text-ink">
+                              {car.name.en}
+                            </h3>
                             <Badge tone={car.active ? "secondary" : "neutral"}>
                               {car.active ? "Active" : "Paused"}
                             </Badge>
                           </div>
-                          <p className="text-xs text-ink-muted">
-                            {car.plate} • {car.type.toUpperCase()} • {car.seats} seats •{" "}
-                            <strong className="text-ink">
+                          <p className="mt-0.5 text-xs text-ink-muted">
+                            {car.plate}, {car.type.toUpperCase()}, {car.seats}{" "}
+                            seats,{" "}
+                            <strong className="font-semibold text-ink">
+                              Body ৳{Math.round(car.bodyRentPaisa / 100)}/day
+                            </strong>
+                            ,{" "}
+                            <strong className="font-semibold text-ink">
                               ৳{Math.round(car.perKmPaisa / 100)}/km
                             </strong>{" "}
                             (min ৳{Math.round(car.minFarePaisa / 100)})
                           </p>
-                          <p className="mt-1 text-xs font-semibold text-secondary">
+                          <p className="mt-1 text-xs font-medium text-secondary">
                             {assignedDriver
-                              ? `Driver: ${assignedDriver.name} • ${assignedDriver.phone} (${assignedDriver.licenceNo})`
+                              ? `Driver: ${assignedDriver.name} (${assignedDriver.phone}, ${assignedDriver.licenceNo})`
                               : "No driver assigned yet"}
                           </p>
                         </div>
@@ -1215,9 +1296,9 @@ export function AdminConsole({
                             onChange={(e) =>
                               handleAssignCarDriver(car.id, e.target.value)
                             }
-                            className="h-9 rounded-xl border border-border-warm bg-canvas px-2.5 text-xs font-semibold text-ink"
+                            className="h-9 cursor-pointer rounded-lg border border-border-strong bg-surface px-2.5 text-xs font-medium text-ink"
                           >
-                            <option value="">Assign driver...</option>
+                            <option value="">Assign driver</option>
                             {availableDrivers.map((d) => (
                               <option key={d.id} value={d.id}>
                                 {d.name}
@@ -1228,10 +1309,14 @@ export function AdminConsole({
                             variant="outline"
                             size="sm"
                             onClick={() =>
-                              handleUpdateCarRate(car.id, car.perKmPaisa)
+                              handleUpdateCarRate(
+                                car.id,
+                                car.perKmPaisa,
+                                car.bodyRentPaisa
+                              )
                             }
                           >
-                            Edit ৳/km
+                            Edit rates
                           </Button>
                           <Button
                             variant="outline"
@@ -1245,9 +1330,9 @@ export function AdminConsole({
                             size="sm"
                             aria-label={`Delete ${car.name.en}`}
                             onClick={() => handleDeleteCar(car.id)}
-                            className="text-primary hover:bg-primary-soft"
+                            className="text-primary-text hover:bg-primary-soft"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                           </Button>
                         </div>
                       )}
@@ -1264,9 +1349,9 @@ export function AdminConsole({
               {isAdmin && (
                 <div className="grid gap-4 md:grid-cols-2">
                   <Card className="p-5">
-                    <h2 className="mb-3.5 flex items-center gap-2 text-base font-bold text-ink">
-                      <Plus className="h-4 w-4 text-primary" />
-                      Add fixed-price route
+                    <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-ink">
+                      <Plus className="h-4 w-4 text-primary-text" strokeWidth={1.5} />
+                      <span>Add fixed-price route</span>
                     </h2>
                     <form onSubmit={handleAddRoute} className="space-y-3">
                       <input
@@ -1274,22 +1359,22 @@ export function AdminConsole({
                         onChange={(e) => setRouteNameEn(e.target.value)}
                         placeholder="Route (English)"
                         required
-                        className="h-11 w-full rounded-xl border border-border-warm bg-canvas px-3.5 text-sm font-medium text-ink"
+                        className={INPUT_CLASS}
                       />
                       <input
                         value={routeNameBn}
                         onChange={(e) => setRouteNameBn(e.target.value)}
                         placeholder="রুট (বাংলা)"
-                        className="h-11 w-full rounded-xl border border-border-warm bg-canvas px-3.5 text-sm font-medium text-ink"
+                        className={INPUT_CLASS}
                       />
-                      <div className="grid grid-cols-2 gap-2.5">
+                      <div className="grid grid-cols-2 gap-3">
                         <input
                           type="number"
                           value={routeDuration}
                           onChange={(e) => setRouteDuration(e.target.value)}
                           placeholder="Duration (mins)"
                           required
-                          className="h-11 rounded-xl border border-border-warm bg-canvas px-3 text-sm font-medium text-ink"
+                          className={INPUT_CLASS}
                         />
                         <input
                           type="number"
@@ -1297,24 +1382,24 @@ export function AdminConsole({
                           onChange={(e) => setRouteBaseTaka(e.target.value)}
                           placeholder="Base Sedan BDT"
                           required
-                          className="h-11 rounded-xl border border-border-warm bg-canvas px-3 text-sm font-medium text-ink"
+                          className={INPUT_CLASS}
                         />
                       </div>
                       <Button type="submit" size="sm" disabled={busy} className="w-full">
-                        Create Route & Auto-Price
+                        Create route &amp; auto-price
                       </Button>
                     </form>
                   </Card>
 
                   <Card className="p-5">
-                    <h2 className="mb-3.5 text-base font-bold text-ink">
+                    <h2 className="mb-4 text-base font-bold text-ink">
                       Update fixed route fare (BDT)
                     </h2>
                     <form onSubmit={handleSavePrice} className="space-y-3">
                       <select
                         value={selectedRouteId}
                         onChange={(e) => setSelectedRouteId(e.target.value)}
-                        className="h-11 w-full rounded-xl border border-border-warm bg-canvas px-3 text-sm font-semibold text-ink"
+                        className={SELECT_CLASS}
                       >
                         {routes.map((r) => (
                           <option key={r.id} value={r.id}>
@@ -1322,39 +1407,32 @@ export function AdminConsole({
                           </option>
                         ))}
                       </select>
-                      <div className="grid grid-cols-2 gap-2.5">
-                        <select
-                          value={priceCarType}
-                          onChange={(e) =>
-                            setPriceCarType(
-                              e.target.value as "sedan" | "crossover" | "mpv" | "suv"
-                            )
-                          }
-                          className="h-11 rounded-xl border border-border-warm bg-canvas px-3 text-sm font-semibold text-ink"
-                        >
-                          <option value="sedan">Sedan</option>
-                          <option value="crossover">Crossover</option>
-                          <option value="mpv">MPV</option>
-                          <option value="suv">SUV</option>
-                        </select>
-                        <select
-                          value={priceMode}
-                          onChange={(e) =>
-                            setPriceMode(e.target.value as "with_driver")
-                          }
-                          className="h-11 rounded-xl border border-border-warm bg-canvas px-3 text-sm font-semibold text-ink"
-                        >
-                          <option value="with_driver">With Driver</option>
-                        </select>
-                      </div>
+                      <select
+                        value={priceCarType}
+                        onChange={(e) =>
+                          setPriceCarType(
+                            e.target.value as
+                              | "sedan"
+                              | "crossover"
+                              | "mpv"
+                              | "suv"
+                          )
+                        }
+                        className={SELECT_CLASS}
+                      >
+                        <option value="sedan">Sedan</option>
+                        <option value="crossover">Crossover</option>
+                        <option value="mpv">MPV</option>
+                        <option value="suv">SUV</option>
+                      </select>
                       <input
                         type="number"
                         min={100}
                         value={priceTaka}
                         onChange={(e) => setPriceTaka(e.target.value)}
-                        placeholder="BDT amount"
+                        placeholder="With Driver BDT amount"
                         required
-                        className="h-11 w-full rounded-xl border border-border-warm bg-canvas px-3.5 text-sm font-semibold text-ink"
+                        className={INPUT_CLASS}
                       />
                       <Button
                         type="submit"
@@ -1363,7 +1441,7 @@ export function AdminConsole({
                         disabled={busy}
                         className="w-full"
                       >
-                        Save Fixed Fare
+                        Save fixed fare
                       </Button>
                     </form>
                   </Card>
@@ -1379,41 +1457,35 @@ export function AdminConsole({
                     <Card key={route.id} className="p-5">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
-                          <h3 className="font-bold text-ink">{route.name.en}</h3>
+                          <h3 className="font-semibold text-ink">
+                            {route.name.en}
+                          </h3>
                           <p className="text-xs text-ink-muted">
-                            {route.name.bn} • {Math.round(route.durationMinutes / 60)}h
+                            {route.name.bn} ({Math.round(route.durationMinutes / 60)}h)
                           </p>
                         </div>
                         <Badge tone={route.active ? "secondary" : "neutral"}>
                           {route.active ? "Active" : "Hidden"}
                         </Badge>
                       </div>
-                      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                         {(["sedan", "crossover", "mpv", "suv"] as const).map(
                           (type) => {
                             const withDriver = routePriceList.find(
-                              (p) => p.carType === type && p.mode === "with_driver"
-                            );
-                            const selfDrive = routePriceList.find(
-                              (p) => p.carType === type && p.mode === "self_drive"
+                              (p) =>
+                                p.carType === type && p.mode === "with_driver"
                             );
                             return (
                               <div
                                 key={type}
-                                className="rounded-xl bg-surface-warm p-2.5 text-xs"
+                                className="rounded-xl bg-surface-warm p-3 text-xs"
                               >
-                                <span className="font-bold uppercase text-ink-muted">
-                                  {type}
+                                <span className="text-ink-subtle">
+                                  {type.toUpperCase()}
                                 </span>
-                                <p className="mt-1 font-bold tabular-nums text-ink">
+                                <p className="mt-1 font-semibold tabular-nums text-ink">
                                   {withDriver
                                     ? formatPaisa(withDriver.pricePaisa, locale)
-                                    : "—"}
-                                </p>
-                                <p className="text-[11px] text-ink-muted">
-                                  Self:{" "}
-                                  {selfDrive
-                                    ? formatPaisa(selfDrive.pricePaisa, locale)
                                     : "—"}
                                 </p>
                               </div>
@@ -1432,9 +1504,9 @@ export function AdminConsole({
           {tab === "drivers" && (
             <div className="space-y-5">
               <Card className="p-5">
-                <h2 className="mb-3.5 flex items-center gap-2 text-base font-bold text-ink">
-                  <Plus className="h-4 w-4 text-primary" />
-                  Add verified driver
+                <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-ink">
+                  <Plus className="h-4 w-4 text-primary-text" strokeWidth={1.5} />
+                  <span>Add verified driver</span>
                 </h2>
                 <form
                   onSubmit={handleAddDriver}
@@ -1445,24 +1517,24 @@ export function AdminConsole({
                     onChange={(e) => setDriverName(e.target.value)}
                     placeholder="Full name"
                     required
-                    className="h-11 rounded-xl border border-border-warm bg-canvas px-3.5 text-sm font-medium text-ink"
+                    className={INPUT_CLASS}
                   />
                   <input
                     value={driverPhone}
                     onChange={(e) => setDriverPhone(e.target.value)}
                     placeholder="Phone (017XXXXXXXX)"
                     required
-                    className="h-11 rounded-xl border border-border-warm bg-canvas px-3.5 text-sm font-medium text-ink"
+                    className={INPUT_CLASS}
                   />
                   <input
                     value={driverLicence}
                     onChange={(e) => setDriverLicence(e.target.value)}
                     placeholder="Licence No"
                     required
-                    className="h-11 rounded-xl border border-border-warm bg-canvas px-3.5 text-sm font-medium text-ink"
+                    className={INPUT_CLASS}
                   />
-                  <Button type="submit" size="sm" disabled={busy}>
-                    Add Driver
+                  <Button type="submit" size="md" disabled={busy}>
+                    Add driver
                   </Button>
                 </form>
               </Card>
@@ -1477,7 +1549,9 @@ export function AdminConsole({
                     >
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-bold text-ink">{driver.name}</h3>
+                          <h3 className="font-semibold text-ink">
+                            {driver.name}
+                          </h3>
                           <Badge tone={driver.active ? "secondary" : "neutral"}>
                             {driver.active ? "Active" : "Inactive"}
                           </Badge>
@@ -1489,14 +1563,16 @@ export function AdminConsole({
                             <Badge tone="accent">Unassigned</Badge>
                           )}
                         </div>
-                        <p className="mt-0.5 text-xs text-ink-muted">
-                          {driver.phone} • {driver.licenceNo}
+                        <p className="mt-1 text-xs tabular-nums text-ink-muted">
+                          {driver.phone}, {driver.licenceNo}
                         </p>
                       </div>
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handleToggleDriver(driver.id, driver.active)}
+                        onClick={() =>
+                          handleToggleDriver(driver.id, driver.active)
+                        }
                       >
                         {driver.active ? "Deactivate" : "Activate"}
                       </Button>
@@ -1507,13 +1583,13 @@ export function AdminConsole({
             </div>
           )}
 
-          {/* STAFF */}
+          {/* TEAM & ROLES */}
           {tab === "staff" && isAdmin && (
             <div className="space-y-5">
               <Card className="p-5">
-                <h2 className="mb-3.5 flex items-center gap-2 text-base font-bold text-ink">
-                  <Plus className="h-4 w-4 text-primary" />
-                  Add or promote team member
+                <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-ink">
+                  <Plus className="h-4 w-4 text-primary-text" strokeWidth={1.5} />
+                  <span>Add or promote team member</span>
                 </h2>
                 <form
                   onSubmit={handleAddStaff}
@@ -1524,27 +1600,27 @@ export function AdminConsole({
                     onChange={(e) => setStaffName(e.target.value)}
                     placeholder="Full name"
                     required
-                    className="h-11 rounded-xl border border-border-warm bg-canvas px-3.5 text-sm font-medium text-ink"
+                    className={INPUT_CLASS}
                   />
                   <input
                     value={staffPhone}
                     onChange={(e) => setStaffPhone(e.target.value)}
                     placeholder="Phone (017XXXXXXXX)"
                     required
-                    className="h-11 rounded-xl border border-border-warm bg-canvas px-3.5 text-sm font-medium text-ink"
+                    className={INPUT_CLASS}
                   />
                   <select
                     value={staffRole}
                     onChange={(e) =>
                       setStaffRole(e.target.value as "staff" | "admin")
                     }
-                    className="h-11 rounded-xl border border-border-warm bg-canvas px-3 text-sm font-semibold text-ink"
+                    className={SELECT_CLASS}
                   >
                     <option value="staff">Staff</option>
                     <option value="admin">Admin</option>
                   </select>
-                  <Button type="submit" size="sm" disabled={busy}>
-                    Save Member
+                  <Button type="submit" size="md" disabled={busy}>
+                    Save member
                   </Button>
                 </form>
               </Card>
@@ -1557,16 +1633,18 @@ export function AdminConsole({
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="font-bold text-ink">
-                          {member.name || "Team Member"}
+                        <h3 className="font-semibold text-ink">
+                          {member.name || "Team member"}
                         </h3>
                         <Badge
-                          tone={member.role === "admin" ? "primary" : "secondary"}
+                          tone={
+                            member.role === "admin" ? "primary" : "secondary"
+                          }
                         >
                           {member.role.toUpperCase()}
                         </Badge>
                       </div>
-                      <p className="mt-0.5 text-xs text-ink-muted">
+                      <p className="mt-1 text-xs tabular-nums text-ink-muted">
                         {member.phone}
                       </p>
                     </div>
@@ -1576,7 +1654,7 @@ export function AdminConsole({
                         size="sm"
                         onClick={() => handleDemoteStaff(member.id)}
                       >
-                        Revoke Access
+                        Revoke access
                       </Button>
                     )}
                   </Card>

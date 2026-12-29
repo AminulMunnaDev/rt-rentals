@@ -101,7 +101,7 @@ export function RouteLeafletMap({
 
     const fromMarker = L.marker([departure.lat, departure.lng], {
       draggable: true,
-      icon: createPinIcon("A", "#0E7C6B"),
+      icon: createPinIcon("A", "#146C5E"),
     }).addTo(map);
 
     fromMarker.on("dragend", () => {
@@ -113,7 +113,7 @@ export function RouteLeafletMap({
 
     const toMarker = L.marker([destination.lat, destination.lng], {
       draggable: true,
-      icon: createPinIcon("B", "#D94426"),
+      icon: createPinIcon("B", "#D94E1F"),
     }).addTo(map);
 
     toMarker.on("dragend", () => {
@@ -129,9 +129,9 @@ export function RouteLeafletMap({
         [destination.lat, destination.lng],
       ],
       {
-        color: "#D94426",
+        color: "#D94E1F",
         weight: 4.5,
-        opacity: 0.9,
+        opacity: 0.92,
         lineJoin: "round",
       }
     ).addTo(map);
@@ -232,7 +232,7 @@ export function RouteLeafletMap({
   return (
     <div
       data-lenis-prevent
-      className="relative h-full w-full overflow-hidden rounded-2xl bg-[#f2f0eb]"
+      className="relative h-full w-full overflow-hidden rounded-2xl bg-surface-warm"
     >
       <div
         ref={containerRef}
@@ -302,12 +302,12 @@ export function RouteLeafletMap({
       </div>
 
       {/* Subtle Scroll & Pin Tip */}
-      <div className="pointer-events-none absolute bottom-3 left-3 z-[450] hidden rounded-full border border-border-warm bg-surface/92 px-3 py-1 text-[11px] font-semibold text-ink-muted shadow-xs backdrop-blur-sm sm:block">
-        Scroll to zoom • Click map to place{" "}
-        <span className={pinMode === "departure" ? "text-secondary" : "text-primary"}>
+      <div className="pointer-events-none absolute bottom-3 left-3 z-[450] hidden rounded-full border border-border-warm bg-surface/95 px-3 py-1 text-[11px] font-medium text-ink-muted shadow-xs backdrop-blur-sm sm:block">
+        Scroll to zoom, click map to place{" "}
+        <span className={pinMode === "departure" ? "font-semibold text-secondary" : "font-semibold text-primary"}>
           {pinMode === "departure" ? "Pin A" : "Pin B"}
-        </span>{" "}
-        • Drag pins to adjust
+        </span>
+        , drag pins to adjust
       </div>
     </div>
   );

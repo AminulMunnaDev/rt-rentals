@@ -63,6 +63,136 @@ export function estimateDurationMinutes(distanceKm: number): number {
   return Math.max(60, Math.round((distanceKm / 42) * 60 + 20));
 }
 
+export type TripType =
+  | "drop_off"
+  | "round_trip"
+  | "round_trip_stay"
+  | "body_only";
+
+export const TRIP_TYPE_OPTIONS: {
+  id: TripType;
+  labelEn: string;
+  labelBn: string;
+  shortEn: string;
+  descEn: string;
+  descBn: string;
+}[] = [
+  {
+    id: "drop_off",
+    labelEn: "Drop-Off (One-Way)",
+    labelBn: "ড্রপ-অফ (ওয়ান-ওয়ে)",
+    shortEn: "Drop-Off",
+    descEn: "1× road distance + 1 day car body rent (tolls excluded)",
+    descBn: "একমুখী দূরত্ব ভাড়া + ১ দিনের গাড়ি বডি ভাড়া (টোল আলাদা)",
+  },
+  {
+    id: "round_trip",
+    labelEn: "Round Trip",
+    labelBn: "রাউন্ড ট্রিপ",
+    shortEn: "Round Trip",
+    descEn: "2× road distance + car body rent per day (tolls excluded)",
+    descBn: "আসা-যাওয়া দূরত্ব ভাড়া + প্রতিদিন গাড়ি বডি ভাড়া (টোল আলাদা)",
+  },
+  {
+    id: "round_trip_stay",
+    labelEn: "Round Trip (Car Stays)",
+    labelBn: "রাউন্ড ট্রিপ (গাড়ি সাথে থাকবে)",
+    shortEn: "Round Trip + Stay",
+    descEn: "Car stays with guest for multi-day trip: 2× distance + daily body rent",
+    descBn: "গাড়ি অতিথির সাথে থাকবে: আসা-যাওয়া দূরত্ব + প্রতিদিনের বডি ভাড়া",
+  },
+  {
+    id: "body_only",
+    labelEn: "Body Rent Only (All Guest Side)",
+    labelBn: "শুধুমাত্র বডি ভাড়া (সব খরচ আপনার)",
+    shortEn: "Body Rent Only",
+    descEn: "You pay fuel, driver allowance & tolls directly. RT Rentals gets body fare only.",
+    descBn: "জ্বালানি, ড্রাইভারের খরচ ও টোল আপনি বহন করবেন। RT Rentals শুধু গাড়ির বডি ভাড়া পাবে।",
+  },
+];
+
+export interface TripFareBreakdown {
+  tripType: TripType;
+  days: number;
+  billableDistanceKm: number;
+  bodyRentPerDayPaisa: number;
+  bodyRentTotalPaisa: number;
+  distanceChargePaisa: number;
+  totalPaisa: number;
+}
+
+/**
+ * Computes full server- & client-consistent trip fare in integer paisa:
+ * - drop_off:        1× distanceKm × perKmPaisa + 1 day body rent
+ * - round_trip:      2× distanceKm × perKmPaisa + days × body rent
+ * - round_trip_stay: 2× distanceKm × perKmPaisa + days (min 2) × body rent
+ * - body_only:       days × body rent ONLY (guest pays fuel, driver cost & tolls)
+ */
+export function calculateTripFareBreakdown(params: {
+  tripType: TripType;
+  days?: number;
+  distanceKm?: number;
+  perKmPaisa: number;
+  bodyRentPaisa: number;
+  minFarePaisa: number;
+}): TripFareBreakdown {
+  const requestedDays = Math.round(params.days ?? 1);
+  const safeDays =
+    params.tripType === "drop_off"
+      ? 1
+      : params.tripType === "round_trip_stay"
+      ? Math.max(2, Math.min(30, requestedDays))
+      : Math.max(1, Math.min(30, requestedDays));
+
+  const bodyRentTotalPaisa = params.bodyRentPaisa * safeDays;
+
+  if (params.tripType === "body_only") {
+    return {
+      tripType: params.tripType,
+      days: safeDays,
+      billableDistanceKm: 0,
+      bodyRentPerDayPaisa: params.bodyRentPaisa,
+      bodyRentTotalPaisa,
+      distanceChargePaisa: 0,
+      totalPaisa: bodyRentTotalPaisa,
+    };
+  }
+
+  const oneWayKm = Math.max(1, Math.round(params.distanceKm ?? 1));
+  const multiplier = params.tripType === "drop_off" ? 1 : 2;
+  const billableDistanceKm = oneWayKm * multiplier;
+  const rawDistancePaisa = billableDistanceKm * params.perKmPaisa;
+  const distanceChargePaisa = Math.round(rawDistancePaisa / 1000) * 1000;
+  const totalPaisa = Math.max(
+    params.minFarePaisa,
+    bodyRentTotalPaisa + distanceChargePaisa
+  );
+
+  return {
+    tripType: params.tripType,
+    days: safeDays,
+    billableDistanceKm,
+    bodyRentPerDayPaisa: params.bodyRentPaisa,
+    bodyRentTotalPaisa,
+    distanceChargePaisa,
+    totalPaisa,
+  };
+}
+
+export function formatTripTypeLabel(tripType?: string | null, days = 1): string {
+  const d = Math.max(1, days);
+  switch (tripType) {
+    case "round_trip":
+      return d > 1 ? `Round Trip (${d} days)` : "Round Trip";
+    case "round_trip_stay":
+      return `Round Trip + Stay (${d} days)`;
+    case "body_only":
+      return `Body Rent Only (${d} ${d === 1 ? "day" : "days"})`;
+    default:
+      return "Drop-Off (One-Way)";
+  }
+}
+
 /**
  * Calculates chauffeur-driven trip fare in integer paisa strictly by distance
  * (distanceKm × perKmPaisa, floored at minFarePaisa, rounded to nearest ৳10).

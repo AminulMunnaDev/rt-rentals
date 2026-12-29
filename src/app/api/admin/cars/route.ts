@@ -16,6 +16,7 @@ const createCarSchema = z
     luggage: z.coerce.number().int().min(1).max(10).default(3),
     perKmTaka: z.coerce.number().int().min(10).max(500).default(30),
     minFareTaka: z.coerce.number().int().min(500).max(50000).default(1200),
+    bodyRentTaka: z.coerce.number().int().min(500).max(100000).default(2500),
     image: z.string().trim().min(1).default("/images/car-sedan.jpg"),
     driverMode: z.enum(["existing", "new"]).default("new"),
     driverId: z.string().uuid().optional().or(z.literal("")),
@@ -61,6 +62,7 @@ const patchCarSchema = z.object({
   active: z.boolean().optional(),
   perKmTaka: z.coerce.number().int().min(10).max(500).optional(),
   minFareTaka: z.coerce.number().int().min(500).max(50000).optional(),
+  bodyRentTaka: z.coerce.number().int().min(500).max(100000).optional(),
   driverId: z.string().uuid().optional(),
 });
 
@@ -159,6 +161,7 @@ export async function POST(request: Request) {
           modes: ["with_driver"],
           perKmPaisa: data.perKmTaka * 100,
           minFarePaisa: data.minFareTaka * 100,
+          bodyRentPaisa: data.bodyRentTaka * 100,
           driverId: resolvedDriverId,
           accentBadge: null,
           active: true,
@@ -222,6 +225,9 @@ export async function PATCH(request: Request) {
   }
   if (typeof parsed.data.minFareTaka === "number") {
     updates.minFarePaisa = parsed.data.minFareTaka * 100;
+  }
+  if (typeof parsed.data.bodyRentTaka === "number") {
+    updates.bodyRentPaisa = parsed.data.bodyRentTaka * 100;
   }
   if (parsed.data.driverId) {
     updates.driverId = parsed.data.driverId;

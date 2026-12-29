@@ -115,6 +115,7 @@ export default async function AdminPage({
         modes: c.modes,
         perKmPaisa: c.perKmPaisa,
         minFarePaisa: c.minFarePaisa,
+        bodyRentPaisa: c.bodyRentPaisa,
         driverId: c.driverId,
         images: c.images,
         active: c.active,
@@ -159,6 +160,8 @@ export default async function AdminPage({
           fromName: r.booking.fromName,
           toName: r.booking.toName,
           distanceKm: r.booking.distanceKm,
+          tripType: r.booking.tripType,
+          tripDays: r.booking.tripDays,
           routeName: r.routeName,
         }),
       }))}

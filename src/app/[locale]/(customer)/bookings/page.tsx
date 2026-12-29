@@ -46,9 +46,11 @@ export default async function CustomerBookingsPage({
   ]);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-5 py-10 sm:px-8 sm:py-12">
+    <div className="mx-auto max-w-5xl space-y-8 px-6 py-10 lg:px-8 lg:py-12">
       <div className="space-y-1.5">
-        <p className="text-xs font-semibold text-secondary">{user.phone}</p>
+        <p className="font-mono text-xs font-semibold text-secondary">
+          {user.phone}
+        </p>
         <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
           {t("title")}
         </h1>
@@ -71,6 +73,8 @@ export default async function CustomerBookingsPage({
             fromName: r.booking.fromName,
             toName: r.booking.toName,
             distanceKm: r.booking.distanceKm,
+            tripType: r.booking.tripType,
+            tripDays: r.booking.tripDays,
             routeName: r.routeName,
           }),
         }))}

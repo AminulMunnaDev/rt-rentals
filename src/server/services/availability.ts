@@ -3,7 +3,7 @@ import { bookings, carSlots, cars, drivers, driverSlots } from "@/server/db/sche
 import { getDb, isDatabaseConfigured } from "@/server/lib/db";
 import { RENTAL_CONFIG } from "@/server/lib/config";
 import {
-  calculateDistanceFarePaisa,
+  calculateTripFareBreakdown,
   estimateDurationMinutes,
 } from "@/lib/bangladesh-places";
 import { buildSlotTimestamps, parseDhakaDateTime } from "./slots";
@@ -126,14 +126,18 @@ export async function searchAvailableCars(params: {
       modes: ["with_driver"],
       perKmPaisa: car.perKmPaisa,
       minFarePaisa: car.minFarePaisa,
+      bodyRentPaisa: car.bodyRentPaisa,
       driver: driver?.id ? driver : null,
       accentBadge: car.accentBadge ?? null,
       active: car.active,
-      pricePaisa: calculateDistanceFarePaisa({
+      pricePaisa: calculateTripFareBreakdown({
+        tripType: "drop_off",
+        days: 1,
         distanceKm,
         perKmPaisa: car.perKmPaisa,
+        bodyRentPaisa: car.bodyRentPaisa,
         minFarePaisa: car.minFarePaisa,
-      }),
+      }).totalPaisa,
     }));
 
   return {

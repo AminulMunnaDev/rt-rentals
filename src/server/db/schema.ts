@@ -128,6 +128,7 @@ export const cars = pgTable(
     modes: text("modes").array().notNull(),
     perKmPaisa: integer("per_km_paisa").notNull().default(3000),
     minFarePaisa: integer("min_fare_paisa").notNull().default(120000),
+    bodyRentPaisa: integer("body_rent_paisa").notNull().default(250000),
     driverId: uuid("driver_id").references(() => drivers.id, {
       onDelete: "set null",
     }),
@@ -198,6 +199,8 @@ export const bookings = pgTable(
     fromName: text("from_name").notNull().default(""),
     toName: text("to_name").notNull().default(""),
     distanceKm: integer("distance_km").notNull().default(0),
+    tripType: text("trip_type").notNull().default("drop_off"),
+    tripDays: integer("trip_days").notNull().default(1),
     mode: rentalModeEnum("mode").notNull().default("with_driver"),
     pickupAddress: text("pickup_address").notNull().default(""),
     contactPhone: text("contact_phone").notNull(),

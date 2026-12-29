@@ -50,30 +50,10 @@ const WALLETS: {
   id: WalletId;
   name: string;
   nameBn: string;
-  dotColor: string;
-  tintClass: string;
 }[] = [
-  {
-    id: "bkash",
-    name: "bKash",
-    nameBn: "বিকাশ",
-    dotColor: "#E2136E",
-    tintClass: "border-[#E2136E]/50 bg-[#FFF0F6]",
-  },
-  {
-    id: "nagad",
-    name: "Nagad",
-    nameBn: "নগদ",
-    dotColor: "#F6921E",
-    tintClass: "border-[#F6921E]/50 bg-[#FFF7EC]",
-  },
-  {
-    id: "rocket",
-    name: "Rocket",
-    nameBn: "রকেট",
-    dotColor: "#8C3494",
-    tintClass: "border-[#8C3494]/50 bg-[#FBF2FC]",
-  },
+  { id: "bkash", name: "bKash", nameBn: "বিকাশ" },
+  { id: "nagad", name: "Nagad", nameBn: "নগদ" },
+  { id: "rocket", name: "Rocket", nameBn: "রকেট" },
 ];
 
 export function DummyPaymentGateway({
@@ -140,7 +120,11 @@ export function DummyPaymentGateway({
 
   async function handleStripeCheckout() {
     setError(null);
-    if (pickupAddress.trim().length < 6 || !/^(\+?88)?01[3-9]\d{8}$/.test(contactPhone.trim()) || !acceptedTerms) {
+    if (
+      pickupAddress.trim().length < 6 ||
+      !/^(\+?88)?01[3-9]\d{8}$/.test(contactPhone.trim()) ||
+      !acceptedTerms
+    ) {
       const msg = t("validationError");
       setError(msg);
       toast.error(msg);
@@ -218,7 +202,7 @@ export function DummyPaymentGateway({
           return;
         }
         if (data.resultStatus === "success") {
-          toast.success("Booking confirmed!");
+          toast.success("Booking confirmed");
         }
         const params = new URLSearchParams({
           status: data.resultStatus,
@@ -253,47 +237,49 @@ export function DummyPaymentGateway({
 
   return (
     <div className="space-y-6">
-      {/* Clean Minimal 3-Step Checkout Progress */}
-      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-border-warm bg-surface p-2 text-center text-xs font-semibold">
-        <div className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-secondary-soft px-2 py-2 text-secondary">
-          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-          <span>1. Car Locked</span>
+      {/* 3-Step Checkout Progress */}
+      <div className="exec-panel grid grid-cols-3 gap-2 rounded-xl p-2 text-center text-xs font-semibold">
+        <div className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-secondary-soft px-2 py-2 text-secondary">
+          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+          <span>1. Car locked</span>
         </div>
-        <div className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-ink px-2 py-2 text-white">
-          <CarFront className="h-3.5 w-3.5 shrink-0" />
+        <div className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-charcoal px-2 py-2 text-charcoal-ink">
+          <CarFront className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
           <span>2. Payment</span>
         </div>
-        <div className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-surface-warm px-2 py-2 text-ink-muted">
+        <div className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-surface-warm px-2 py-2 text-ink-muted">
           <span>3. Confirmed</span>
         </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
-          {/* Hold Timer with Animated Progress Track */}
+          {/* Hold Timer */}
           <div
             className={cn(
-              "overflow-hidden rounded-3xl border",
+              "overflow-hidden rounded-2xl",
               timerUrgency === "critical"
-                ? "border-primary/40 bg-primary-soft text-primary"
+                ? "bg-primary-soft"
                 : timerUrgency === "warning"
-                ? "border-accent/70 bg-accent-soft text-ink"
-                : "border-secondary/30 bg-secondary-soft/75 text-ink"
+                ? "bg-accent-soft"
+                : "bg-secondary-soft"
             )}
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
-              <div className="flex items-center gap-2.5 text-sm font-bold">
-                <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{secondsLeft > 0 ? t("holdActive") : t("holdExpired")}</span>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                <Clock className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                <span>
+                  {secondsLeft > 0 ? t("holdActive") : t("holdExpired")}
+                </span>
               </div>
-              <span className="rounded-xl bg-surface px-3.5 py-1 text-base font-bold tabular-nums text-ink shadow-xs">
+              <span className="rounded-lg bg-surface px-3 py-1 text-base font-bold tabular-nums text-ink">
                 {formatCountdown(secondsLeft, locale)}
               </span>
             </div>
-            <div className="h-1.5 w-full bg-ink/8">
+            <div className="h-1.5 w-full bg-surface/60">
               <div
                 className={cn(
-                  "h-full transition-all duration-1000 ease-linear",
+                  "h-full transition-[width] duration-1000 ease-linear",
                   timerUrgency === "critical"
                     ? "bg-primary"
                     : timerUrgency === "warning"
@@ -305,10 +291,10 @@ export function DummyPaymentGateway({
             </div>
           </div>
 
-          <Card className="p-5 sm:p-6">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block sm:col-span-2">
-                <span className="mb-1.5 block text-xs font-semibold text-ink-muted">
+          <Card className="p-6">
+            <div className="grid gap-4">
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-ink-muted">
                   {t("pickupAddressLabel")}
                 </span>
                 <input
@@ -316,12 +302,12 @@ export function DummyPaymentGateway({
                   value={pickupAddress}
                   onChange={(e) => setPickupAddress(e.target.value)}
                   placeholder={t("pickupAddressPlaceholder")}
-                  className="h-12 w-full rounded-2xl border border-border-warm bg-canvas px-4 text-sm font-medium text-ink focus:border-primary focus:bg-surface focus:outline-none"
+                  className="h-11 w-full rounded-lg border border-border-warm bg-surface px-3.5 text-sm font-medium text-ink focus:border-primary focus:outline-none"
                 />
               </label>
 
-              <label className="block sm:col-span-2">
-                <span className="mb-1.5 block text-xs font-semibold text-ink-muted">
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-ink-muted">
                   {t("contactPhoneLabel")}
                 </span>
                 <input
@@ -329,15 +315,19 @@ export function DummyPaymentGateway({
                   value={contactPhone}
                   onChange={(e) => setContactPhone(e.target.value)}
                   placeholder="017XXXXXXXX"
-                  className="h-12 w-full rounded-2xl border border-border-warm bg-canvas px-4 text-sm font-medium text-ink focus:border-primary focus:bg-surface focus:outline-none"
+                  className="h-11 w-full rounded-lg border border-border-warm bg-surface px-3.5 text-sm font-medium tabular-nums text-ink focus:border-primary focus:outline-none"
                 />
               </label>
             </div>
           </Card>
 
           {stripeCancelled && (
-            <div className="flex items-start gap-2.5 rounded-2xl border border-accent/70 bg-accent-soft px-4 py-3 text-sm font-medium text-ink">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <div className="flex items-start gap-2.5 rounded-xl bg-accent-soft px-4 py-3 text-sm font-medium text-ink">
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
               <span>
                 Stripe payment was cancelled. Your 15-minute slot hold is still active — you can retry anytime below.
               </span>
@@ -345,17 +335,19 @@ export function DummyPaymentGateway({
           )}
 
           {stripeEnabled && isLiveBooking && (
-            <Card className="border-secondary/30 p-5 sm:p-6">
+            <Card className="p-6">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
-                  <CreditCard className="h-5 w-5 text-secondary" aria-hidden="true" />
-                  <span>Pay with Card (Stripe)</span>
+                <h2 className="flex items-center gap-2 text-base font-bold text-ink">
+                  <CreditCard className="h-5 w-5 text-secondary" strokeWidth={1.5} aria-hidden="true" />
+                  <span>Pay with card (Stripe)</span>
                 </h2>
                 <Badge tone="secondary">Stripe Sandbox</Badge>
               </div>
               <p className="mb-4 text-xs leading-relaxed text-ink-muted">
                 Pay securely on Stripe Hosted Checkout in BDT. Use test card{" "}
-                <span className="font-mono font-bold text-ink">4242 4242 4242 4242</span>{" "}
+                <span className="font-mono font-semibold text-ink">
+                  4242 4242 4242 4242
+                </span>{" "}
                 with any future expiry and 3-digit CVC.
               </p>
               <Button
@@ -367,9 +359,9 @@ export function DummyPaymentGateway({
                 className="w-full"
               >
                 {isStripeRedirecting ? (
-                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
-                  <CreditCard className="h-5 w-5" aria-hidden="true" />
+                  <CreditCard className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                 )}
                 <span>
                   {isStripeRedirecting
@@ -380,19 +372,19 @@ export function DummyPaymentGateway({
             </Card>
           )}
 
-          <Card className="p-5 sm:p-6">
+          <Card className="p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
-                <Smartphone className="h-5 w-5 text-primary" aria-hidden="true" />
-                {t("walletTitle")}
+              <h2 className="flex items-center gap-2 text-base font-bold text-ink">
+                <Smartphone className="h-5 w-5 text-primary-text" strokeWidth={1.5} aria-hidden="true" />
+                <span>{t("walletTitle")}</span>
               </h2>
               <Badge tone={isLiveBooking ? "secondary" : "accent"}>
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                {isLiveBooking ? "PostgreSQL Hold Active" : t("eyebrow")}
+                <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                <span>{isLiveBooking ? "PostgreSQL hold active" : t("eyebrow")}</span>
               </Badge>
             </div>
 
-            <div className="mb-5 grid grid-cols-3 gap-2.5 sm:gap-3">
+            <div className="mb-5 grid grid-cols-3 gap-3">
               {WALLETS.map((item) => {
                 const selected = wallet === item.id;
                 return (
@@ -401,19 +393,13 @@ export function DummyPaymentGateway({
                     type="button"
                     onClick={() => setWallet(item.id)}
                     className={cn(
-                      "flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl border p-3 text-sm font-bold transition-all cursor-pointer",
+                      "flex h-12 cursor-pointer items-center justify-center rounded-xl border text-sm font-semibold transition-colors duration-150",
                       selected
-                        ? cn(item.tintClass, "ring-2 ring-ink/15 shadow-xs")
-                        : "border-border-warm bg-canvas text-ink-muted hover:bg-surface-warm hover:text-ink"
+                        ? "border-charcoal bg-charcoal text-charcoal-ink"
+                        : "border-border-warm bg-surface text-ink-muted hover:border-border-strong hover:text-ink"
                     )}
                   >
-                    <span className="flex items-center gap-1.5 text-ink">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: item.dotColor }}
-                      />
-                      {locale === "bn" ? item.nameBn : item.name}
-                    </span>
+                    {locale === "bn" ? item.nameBn : item.name}
                   </button>
                 );
               })}
@@ -421,19 +407,19 @@ export function DummyPaymentGateway({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold text-ink-muted">
+                <span className="mb-1.5 block text-xs font-medium text-ink-muted">
                   {t("walletNumberLabel")}
                 </span>
                 <input
                   type="tel"
                   value={walletNumber}
                   onChange={(e) => setWalletNumber(e.target.value)}
-                  className="h-12 w-full rounded-2xl border border-border-warm bg-canvas px-4 text-sm font-medium text-ink focus:border-primary focus:bg-surface focus:outline-none"
+                  className="h-11 w-full rounded-lg border border-border-warm bg-surface px-3.5 text-sm font-medium tabular-nums text-ink focus:border-primary focus:outline-none"
                 />
               </label>
 
               <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold text-ink-muted">
+                <span className="mb-1.5 block text-xs font-medium text-ink-muted">
                   {t("walletPinLabel")}
                 </span>
                 <input
@@ -441,7 +427,7 @@ export function DummyPaymentGateway({
                   value={walletPin}
                   onChange={(e) => setWalletPin(e.target.value)}
                   maxLength={6}
-                  className="h-12 w-full rounded-2xl border border-border-warm bg-canvas px-4 text-sm font-medium tracking-widest text-ink focus:border-primary focus:bg-surface focus:outline-none"
+                  className="h-11 w-full rounded-lg border border-border-warm bg-surface px-3.5 text-sm font-medium tracking-widest text-ink focus:border-primary focus:outline-none"
                 />
               </label>
             </div>
@@ -451,14 +437,14 @@ export function DummyPaymentGateway({
                 type="checkbox"
                 checked={acceptedTerms}
                 onChange={(e) => setAcceptedTerms(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-border-warm accent-primary"
+                className="mt-1 h-4 w-4 rounded border-border-strong accent-primary"
               />
               <span>{t("acceptTerms")}</span>
             </label>
 
             {error && (
-              <div className="mt-4 flex items-start gap-2 rounded-2xl border border-primary/30 bg-primary-soft px-4 py-3 text-sm font-medium text-primary">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <div className="mt-4 flex items-start gap-2 rounded-xl bg-primary-soft px-4 py-3 text-sm font-medium text-primary-text">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
                 <span>{error}</span>
               </div>
             )}
@@ -471,7 +457,7 @@ export function DummyPaymentGateway({
                 onClick={() => simulateOutcome("success")}
                 className="w-full"
               >
-                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                 <span>{isProcessing ? t("processing") : t("paySuccess")}</span>
               </Button>
 
@@ -492,23 +478,25 @@ export function DummyPaymentGateway({
                   size="sm"
                   disabled={isProcessing}
                   onClick={() => simulateOutcome("late")}
-                  className="w-full border border-dashed border-border-warm"
+                  className="w-full border border-dashed border-border-strong"
                 >
                   {t("payLate")}
                 </Button>
               </div>
             </div>
 
-            <p className="mt-4 flex items-start gap-2 rounded-2xl bg-surface-warm p-3 text-xs leading-relaxed text-ink-muted">
-              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-secondary" aria-hidden="true" />
+            <p className="mt-4 flex items-start gap-2 rounded-xl bg-surface-warm p-3 text-xs leading-relaxed text-ink-muted">
+              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-secondary" strokeWidth={1.5} aria-hidden="true" />
               <span>{t("demoNotice")}</span>
             </p>
           </Card>
         </div>
 
         <div className="lg:col-span-5">
-          <Card className="p-5 sm:sticky sm:top-24 sm:p-6">
-            <h2 className="mb-4 text-lg font-bold text-ink">{t("summaryTitle")}</h2>
+          <Card className="p-6 sm:sticky sm:top-24">
+            <h2 className="mb-4 text-base font-bold text-ink">
+              {t("summaryTitle")}
+            </h2>
 
             <dl className="space-y-3 text-sm">
               <div className="flex items-start justify-between gap-4">
@@ -521,7 +509,7 @@ export function DummyPaymentGateway({
               </div>
               {driverName && (
                 <div className="flex items-start justify-between gap-4">
-                  <dt className="text-ink-muted">Assigned Driver</dt>
+                  <dt className="text-ink-muted">Assigned driver</dt>
                   <dd className="text-right font-semibold text-ink">
                     {driverName}
                     {driverPhone ? ` (${driverPhone})` : ""}
@@ -543,16 +531,14 @@ export function DummyPaymentGateway({
             </dl>
 
             <div className="mt-5 flex items-center justify-between border-t border-border-warm pt-4">
-              <span className="text-sm font-semibold text-ink-muted">
-                {t("payableNow")}
-              </span>
+              <span className="text-sm text-ink-muted">{t("payableNow")}</span>
               <span className="text-3xl font-bold tabular-nums tracking-tight text-ink">
                 {formatPaisa(pricePaisa, locale)}
               </span>
             </div>
 
-            <div className="mt-4 flex items-center gap-2 rounded-2xl bg-secondary-soft px-3.5 py-2.5 text-xs font-semibold text-secondary">
-              <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <div className="mt-4 flex items-center gap-2 rounded-xl bg-secondary-soft px-3.5 py-2.5 text-xs font-semibold text-secondary">
+              <ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
               <span>{modeLabel}</span>
             </div>
           </Card>

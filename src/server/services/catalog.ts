@@ -47,6 +47,7 @@ export interface CatalogCar {
   modes: RentalMode[];
   perKmPaisa: number;
   minFarePaisa: number;
+  bodyRentPaisa: number;
   driver: CarDriverInfo | null;
   accentBadge: LocalizedText | null;
   active: boolean;
@@ -68,12 +69,12 @@ export interface CatalogSnapshot {
 
 const DEFAULT_RATE_BY_TYPE: Record<
   CarType,
-  { perKmPaisa: number; minFarePaisa: number }
+  { perKmPaisa: number; minFarePaisa: number; bodyRentPaisa: number }
 > = {
-  sedan: { perKmPaisa: 2800, minFarePaisa: 120000 },
-  crossover: { perKmPaisa: 3400, minFarePaisa: 150000 },
-  mpv: { perKmPaisa: 3800, minFarePaisa: 180000 },
-  suv: { perKmPaisa: 5200, minFarePaisa: 250000 },
+  sedan: { perKmPaisa: 2800, minFarePaisa: 120000, bodyRentPaisa: 250000 },
+  crossover: { perKmPaisa: 3400, minFarePaisa: 150000, bodyRentPaisa: 300000 },
+  mpv: { perKmPaisa: 3800, minFarePaisa: 180000, bodyRentPaisa: 350000 },
+  suv: { perKmPaisa: 5200, minFarePaisa: 250000, bodyRentPaisa: 550000 },
 };
 
 const FALLBACK_DRIVER_BY_TYPE: Record<CarType, CarDriverInfo> = {
@@ -117,6 +118,7 @@ function getFallbackSnapshot(): CatalogSnapshot {
     modes: ["with_driver"],
     perKmPaisa: DEFAULT_RATE_BY_TYPE[c.type].perKmPaisa,
     minFarePaisa: DEFAULT_RATE_BY_TYPE[c.type].minFarePaisa,
+    bodyRentPaisa: DEFAULT_RATE_BY_TYPE[c.type].bodyRentPaisa,
     driver: FALLBACK_DRIVER_BY_TYPE[c.type],
     accentBadge: c.accentBadge ?? null,
     active: true,
@@ -204,6 +206,7 @@ export async function getPublicCatalog(): Promise<CatalogSnapshot> {
             modes: ["with_driver"],
             perKmPaisa: c.perKmPaisa,
             minFarePaisa: c.minFarePaisa,
+            bodyRentPaisa: c.bodyRentPaisa,
             driver: driver?.id ? driver : null,
             accentBadge: c.accentBadge ?? null,
             active: c.active,
